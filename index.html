@@ -378,6 +378,7 @@ footer nav{background:transparent !important;position:static !important;box-shad
     <div class="cats">
       <div class="cats-lbl">Or browse by category</div>
       <div class="cats-grid" id="catGrid"></div>
+      <p style="text-align:center;margin-top:14px;"><a href="/cars/" style="color:#fff;font-weight:800;">Don't know your reg? Browse parts by car →</a></p>
     </div>
   </div>
 </section>
@@ -447,7 +448,7 @@ footer nav{background:transparent !important;position:static !important;box-shad
       </p>
     </div>
     <nav class="fc"><h5>Popular Parts</h5><ul><li><a href="javascript:void(0)" rel="nofollow" onclick="pickCat('Front Brake Pads');return false">Brake Pads</a></li><li><a href="javascript:void(0)" rel="nofollow" onclick="pickCat('Clutch Kit');return false">Clutch Kits</a></li><li><a href="javascript:void(0)" rel="nofollow" onclick="pickCat('Front Shock Absorber');return false">Suspension</a></li><li><a href="javascript:void(0)" rel="nofollow" onclick="pickCat('Oil Filter');return false">Service Parts</a></li></ul></nav>
-    <nav class="fc"><h5>Company</h5><ul><li><a href="/contact.html">About</a></li><li><a href="#hiw" rel="nofollow" onclick="goTo('hiw');return false">How It Works</a></li><li><a href="/contact.html">Contact</a></li><li><a href="https://wa.me/447944111247" target="_blank" rel="nofollow noopener">WhatsApp</a></li></ul></nav>
+    <nav class="fc"><h5>Company</h5><ul><li><a href="/cars/">Parts by Car</a></li><li><a href="/contact.html">About</a></li><li><a href="#hiw" rel="nofollow" onclick="goTo('hiw');return false">How It Works</a></li><li><a href="/contact.html">Contact</a></li><li><a href="https://wa.me/447944111247" target="_blank" rel="nofollow noopener">WhatsApp</a></li></ul></nav>
     <nav class="fc"><h5>Legal</h5><ul><li><a href="/privacy.html">Privacy</a></li><li><a href="/terms.html">Terms</a></li><li><a href="/privacy.html#cookies">Cookies</a></li></ul></nav>
   </div>
   <div class="fbot"><span>© 2026 CompareMyCarParts.com</span><span>Not a seller — we help you find the best deal.</span></div>
@@ -894,7 +895,7 @@ function titleYears(title){
   function full(y){y=parseInt(y,10);return y<100?(y>50?1900+y:2000+y):y;}
   var re=/\b((?:19|20)\d\d)\s*(?:-|–|to|>|\/)\s*((?:19|20)\d\d|\d\d(?!\d)|on(?:wards)?|present)?/gi;
   while((m=re.exec(t)))out.push([full(m[1]),m[2]&&/\d/.test(m[2])?full(m[2]):now,!(m[2]&&/\d/.test(m[2]))]);
-  if(!out.length){re=/(?:^|\s)([012]\d)\s?-\s?([012]\d)?(?=\s|$|\.)/g;
+  if(!out.length){re=/(?:^|\s)([012]\d)\s?(?:-|to)\s?([012]\d)?(?=\s|$|\.)/g;
     while((m=re.exec(t)))out.push([full(m[1]),m[2]?full(m[2]):now,!m[2]]);}
   return out.filter(function(r){return r[1]>=r[0]&&r[0]<=now;});
 }
@@ -919,6 +920,8 @@ function fitOf(title,part,v,ebayFit){
   var want=partEnd(part),got=partEnd(title);
   if(want&&got&&want!==got)return {level:'wrong'};
   if(!vehicleMakeOK(title,v&&v.make))return {level:'wrong'};
+  var yr0=parseInt(v&&v.year,10),ys0=titleYears(title);
+  if(yr0&&ys0.length&&!ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1];}))return {level:'wrong'};
   if(ebayFit==='exact')return {level:'match',years:eng!=='unknown',text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(eng==='unknown'?'. Check your engine size':'')};
   if(detectSearchType(part)==='partnumber')return {level:'check',text:'Check this number matches your old part'};
   if(isUniversalPart(part))return {level:'check',text:'Check the size or spec for your car'};
@@ -1067,7 +1070,7 @@ function renderResults(part,v){
     return;
   }
   var html='',car=v?((v.make||'')+' '+(v.model||'').split(' ')[0]).trim():'your car';
-  if(isSafetyPart(part))html+='<div class="fitnote"><strong>Safety part.</strong> Check the part number'+(/brake/i.test(part)?' and brake type (for example M Sport or standard)':'')+' with the seller or a garage before you buy.</div>';
+  if(isSafetyPart(part))html+='<div class="fitnote"><strong>Safety part.</strong> Check the part number'+(/brake/i.test(part)?' and brake type (cars of the same model can have different brakes)':'')+' with the seller or a garage before you buy.</div>';
   if(!liveRows.length&&currentFilter!=='today')html+='<div class="fitnote">We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
   allCards.forEach(function(r){html+=makeRow(r);});
@@ -1112,6 +1115,7 @@ document.addEventListener('DOMContentLoaded',function(){
   if(hbtn){
     hbtn.addEventListener('click',function(){this.classList.toggle('open');document.getElementById('mmenu').classList.toggle('open');});
   }
+  var pq=new URLSearchParams(location.search).get('part');if(pq&&partIn)partIn.value=pq.slice(0,60);
   document.addEventListener('click',function(e){if(!e.target.closest('nav')&&!e.target.closest('.mm'))closeMob();});
 });
 </script>

@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Builds /cars/ pages, cars.js and sitemap.xml. Run from the repo root: python3 tools/build_cars.py"""
+import html,json,os,datetime
+E=html.escape; TODAY=datetime.date.today().isoformat(); B='https://www.comparemycarparts.com'
+PR="VW Group cars of the same year can have different brake sizes. A sticker in the service book or boot lists PR codes (such as 1LJ or 1ZE), and sellers use those codes to tell the sizes apart."
+EPB="Cars with an electric parking brake need the rear calipers put into service mode before the pads are changed. If you don't have the tool for that, leave rear brakes to a garage."
+WET="The 1.0 EcoBoost has a timing belt that runs in oil on many versions, so the exact oil grade matters. Check the handbook before you buy oil or a filter."
+PT="The 1.2 PureTech petrol has a timing belt that runs in oil on many versions, so use the exact oil grade in the handbook."
+SENS="BMW pads often use a separate wear sensor. Many pad sets don't include one, so check the listing and buy it at the same time if yours is worn."
+C=[
+('ford','Ford','Fiesta',2003,2023,[('2002–2008','Mk6'),('2008–2017','Mk7'),('2017–2023','Mk8')],["The 2008 and 2017 changeovers catch people out. A 2017 car can be either shape, so match by photo as well as year.",WET,"Fast versions such as the ST have bigger brakes than a standard Fiesta. Standard pads won't suit them."]),
+('ford','Ford','Focus',2003,2024,[('1998–2004','Mk1'),('2004–2011','Mk2'),('2011–2018','Mk3'),('2018 on','Mk4')],["2011 and 2018 cars can be either the older or newer shape. Check the photo and part number.","Petrol and diesel versions take different oil filters and clutch kits, even in the same year.",WET]),
+('vauxhall','Vauxhall','Corsa',2003,2024,[('2000–2006','Corsa C'),('2006–2014','Corsa D'),('2014–2019','Corsa E'),('2019 on','Corsa F')],["The Corsa F shares its parts with the Peugeot 208, not the older Corsas. Parts for a D or E won't usually fit it.","Clutch kits vary by engine and gearbox. Have your engine size ready, and compare the old part number if you can.","Later cars with the 1.2 turbo petrol often have a timing belt that runs in oil, so use the oil grade in the handbook."]),
+('vauxhall','Vauxhall','Astra',2004,2024,[('2004–2009','Astra H'),('2009–2015','Astra J'),('2015–2021','Astra K'),('2021 on','Astra L')],["Brake discs come in several sizes, and some older Astras have 4 wheel studs while others have 5. Count yours before ordering discs.","Astra J estates and vans carried on after the hatchback changed, so go by shape as well as year.",EPB]),
+('volkswagen','Volkswagen','Golf',2004,2024,[('2004–2008','Mk5'),('2009–2012','Mk6'),('2013–2020','Mk7'),('2020 on','Mk8')],[PR,"GTI, GTD and R models have larger brakes than a standard Golf.",EPB]),
+('volkswagen','Volkswagen','Polo',2003,2024,[('2002–2009','9N'),('2009–2017','6R and 6C'),('2017 on','AW')],["Sellers often write the shape code (9N, 6R, 6C or AW) in the title. It's the quickest way to rule out the wrong Polo.",PR,"Some Polos have rear drums and others have rear discs. Look through the wheel before ordering rear pads."]),
+('bmw','BMW','1 Series',2004,2024,[('2004–2011','E81, E82, E87 and E88'),('2011–2019','F20 and F21'),('2019–2024','F40')],["The F40 from 2019 is front-wheel drive and shares little with the older shapes.",SENS,"Cars with M Sport brakes need different pads and discs. Coloured calipers are a clue."]),
+('bmw','BMW','3 Series',2005,2024,[('2005–2012','E90, E91, E92 and E93'),('2012–2019','F30, F31 and F34'),('2019 on','G20 and G21')],["Match the chassis code (such as F30) as well as the year. It's the clearest way to tell the shapes apart.",SENS,"An M Sport badge doesn't always mean M Sport brakes. Check the calipers, or ask a dealer to look up the VIN."]),
+('bmw','BMW','X5',2004,2024,[('2000–2006','E53'),('2007–2013','E70'),('2013–2018','F15'),('2018 on','G05')],["Four shapes are all sold simply as “X5”, so a listing with no chassis code needs a second look.","X5s of the same year can have standard or M Sport brakes, and the pads are different.",SENS]),
+('audi','Audi','A3',2004,2024,[('2003–2012','8P'),('2012–2020','8V'),('2020 on','8Y')],[PR,"The A3 shares many parts with the Golf of the same period, so a part listed for both is normal.",EPB]),
+('audi','Audi','A4',2005,2023,[('2004–2008','B7'),('2008–2015','B8'),('2015–2024','B9')],["The B8 has an electric parking brake. The rear calipers need service mode before the pads are changed.",PR,"S4 and larger-engined cars have bigger brakes than most A4s."]),
+('mercedes-benz','Mercedes-Benz','C-Class',2004,2024,[('2000–2007','W203'),('2007–2014','W204'),('2014–2021','W205'),('2021 on','W206')],["Sellers use the W code (such as W205). Estates use S and coupés use C or A with a similar number.","AMG Line cars can have larger, drilled front discs. Measure yours, or check the VIN with a dealer.","Front disc size varies within the same year, so don't order on year alone."]),
+('nissan','Nissan','Qashqai',2007,2024,[('2007–2013','J10'),('2014–2021','J11'),('2021 on','J12')],["2013 and 2014 cars can be either J10 or J11. Compare the front lights and grille with a photo of each.",EPB,"The Qashqai+2 is a longer seven-seater, and some rear parts are different."]),
+('nissan','Nissan','Juke',2010,2024,[('2010–2019','F15'),('2019 on','F16')],["The Juke changed completely in 2019. Body, light and suspension parts don't swap between the two.","Nismo versions have different brakes and suspension from the standard car.","Petrol and diesel versions take different oil filters and clutch kits."]),
+('toyota','Toyota','Yaris',2006,2024,[('2005–2011','XP90'),('2011–2020','XP130'),('2020 on','XP210')],["Hybrid and petrol versions of the same year can use different brakes. Check the listing says which it's for.","The GR Yaris is a separate performance car. Its brakes don't fit a normal Yaris.","The Yaris Cross is a different model, so avoid parts listed only for that."]),
+('toyota','Toyota','Prius',2004,2022,[('2004–2009','XW20'),('2009–2015','XW30'),('2016–2022','XW50')],["The Prius slows itself partly with its electric motor, so pads often last longer than on a normal car.","The brake system can pressurise itself without warning. Brake work should be done by someone trained on hybrids.","The seven-seat Prius+ has some different parts from the hatchback."],'auto'),
+('honda','Honda','Civic',2006,2023,[('2006–2011','8th generation'),('2012–2017','9th generation'),('2017–2022','10th generation'),('2022 on','11th generation')],["Hatchback, Tourer, saloon and Type R versions don't always share parts. Check the body style in the listing.","Type R models have larger brakes than the standard Civic.",EPB]),
+('peugeot','Peugeot','208',2012,2024,[('2012–2019','First 208'),('2019 on','Second 208')],["Don't mix up the 208 with the 207 or 2008. Many parts look similar, but the fit can differ.",PT,"Some 208s have rear drums. Look through the wheel before ordering rear pads."]),
+('renault','Renault','Clio',2006,2024,[('2005–2012','Clio 3'),('2013–2019','Clio 4'),('2019 on','Clio 5')],["Clio 3 production overlapped with newer cars, so check the shape as well as the year.","On many Clios with rear discs, the disc comes with the wheel bearing built in. Check what's included before you order.","Renault Sport models have their own brakes and suspension."]),
+('kia','Kia','Sportage',2005,2024,[('2004–2010','Second generation'),('2010–2016','Third generation'),('2016–2021','Fourth generation'),('2022 on','Fifth generation')],["Two-wheel-drive and four-wheel-drive versions can need different suspension and clutch parts.",EPB,"Petrol and diesel versions take different filters. Check the engine as well as the year."]),
+('skoda','Skoda','Octavia',2004,2024,[('2004–2013','Mk2'),('2013–2020','Mk3'),('2020 on','Mk4')],[PR,"The vRS has larger brakes than most Octavias.","Many parts are shared with the VW Golf, so a listing that names both can still be right."]),
+]
+PARTS=['Front Brake Pads','Rear Brake Pads','Front Brake Discs','Oil Filter','Air Filter','Cabin Filter','Spark Plugs','Clutch Kit','Front Shock Absorber','Front Coil Spring','Wheel Bearing','Wiper Blades']
+CSS=""":root{--bl:#003DA6;--ye:#FFD100;--dk:#0A1A3A;--gr:#1B7A3D}*{box-sizing:border-box;margin:0}body{font-family:'Nunito Sans',Arial,sans-serif;color:var(--dk);background:#F4F7FF;line-height:1.55;font-size:17px}
+a{color:var(--bl)}h1,h2,h3,.logo,button,select,.btn{font-family:Nunito,Arial,sans-serif}.top{background:var(--bl);padding:16px 18px}.logo{color:#fff;font-weight:900;font-size:1.3rem;text-decoration:none}.logo span{color:var(--ye)}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}.crumb{font-size:.88rem;margin-bottom:14px}h1{font-size:1.75rem;font-weight:900;line-height:1.15;margin-bottom:10px}h2{font-size:1.25rem;font-weight:900;margin:32px 0 10px}p{margin-bottom:12px;max-width:68ch}
+.find{background:#fff;border:1.5px solid #C8D6F0;border-radius:12px;padding:16px;margin:18px 0}.find label{font-weight:800;display:block;margin-bottom:6px}select{width:100%;font-size:17px;font-weight:700;padding:12px;border:2px solid #C8D6F0;border-radius:10px;background:#fff;color:var(--dk);margin-bottom:14px}
+.parts{display:flex;flex-wrap:wrap;gap:8px}.parts button{font-size:.95rem;font-weight:800;padding:10px 13px;border:2px solid var(--bl);background:#fff;color:var(--bl);border-radius:10px;cursor:pointer}.parts button.on{background:var(--bl);color:#fff}
+.row{display:grid;grid-template-columns:84px 1fr;gap:12px;background:#fff;border:1px solid #D9E3F6;border-radius:12px;padding:12px;margin-bottom:10px}.row img{width:84px;height:84px;object-fit:contain;cursor:zoom-in}.row .t{font-weight:700;font-size:.95rem;line-height:1.3;overflow-wrap:anywhere}.row .f{color:var(--gr);font-weight:800;font-size:.86rem;margin:4px 0}.row .s{font-size:.82rem;color:#4A5876}.buy{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}.price{font-family:Nunito,Arial;font-weight:900;font-size:1.25rem}
+.btn{display:inline-block;background:var(--bl);color:#fff;font-weight:900;text-decoration:none;padding:10px 18px;border-radius:9px}.note{background:#FFF8E6;border-radius:10px;padding:11px 13px;margin-bottom:10px;font-size:.93rem}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:10px;overflow:hidden}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #E3EAF8}th{background:var(--bl);color:#fff}ul{padding-left:20px}li{margin-bottom:9px;max-width:66ch}.cars{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}.cars li{margin:0}.cars a{display:block;background:#fff;border:1.5px solid #C8D6F0;border-radius:10px;padding:12px;font-weight:800;text-decoration:none}
+footer{background:var(--dk);color:#C4CFE8;padding:26px 18px;font-size:.88rem}footer div{max-width:860px;margin:0 auto}footer a{color:#fff}.picbox{position:fixed;inset:0;z-index:9;background:rgba(0,10,40,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.picbox img{max-width:100%;max-height:75vh;background:#fff;border-radius:8px}.picbox p{color:#fff;text-align:center;margin-top:14px}"""
+def slug(c): return (c[0]+'-'+c[2]).lower().replace(' ','-')
+def page(title,desc,path,body,ld):
+    return f"""<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{E(title)}</title><meta name="description" content="{E(desc)}"/><link rel="canonical" href="{B}{path}"/>
+<meta property="og:title" content="{E(title)}"/><meta property="og:description" content="{E(desc)}"/><meta property="og:url" content="{B}{path}"/><meta property="og:image" content="{B}/icon-512.png"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/><link rel="icon" href="/icon-192.png"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet"/><link rel="stylesheet" href="/cars/cars.css"/>
+<script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script></head><body>
+<div class="top"><a class="logo" href="/">Compare<span>MyCarParts.com</span></a></div>
+<main>{body}</main>
+<footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer></body></html>
+"""
+def crumbs(items): return {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":B+u} for i,(n,u) in enumerate(items)]}
+os.makedirs('cars',exist_ok=True); open('cars/cars.css','w',encoding='utf8').write(CSS)
+names=[(f"{c[1]} {c[2]}",f"/cars/{slug(c)}/") for c in C]
+for c in C:
+    name=f"{c[1]} {c[2]}"; path=f"/cars/{slug(c)}/"; auto=len(c)>7
+    parts=[p for p in PARTS if not(auto and p=='Clutch Kit')]
+    yrs=''.join(f'<option>{y}</option>' for y in range(c[4],c[3]-1,-1))
+    shapes=''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a,b in c[5])
+    notes=''.join(f'<li>{E(n)}</li>' for n in c[6])
+    same=[n for n in names if n[0].startswith(c[1]+' ') and n[1]!=path]; i=names.index((name,path)); rest=[n for n in names[i+1:]+names[:i] if n not in same and n[1]!=path]
+    others=''.join(f'<li><a href="{u}">{E(n)} parts</a></li>' for n,u in (same+rest)[:6])
+    codes=', '.join(b for _,b in c[5][:-1])+' and '+c[5][-1][1]
+    body=f"""<div class="crumb"><a href="/">Home</a> › <a href="/cars/">Parts by car</a> › {E(name)}</div>
+<h1>{E(name)} parts: compare prices</h1>
+<p>Pick your year and the part you need to see live eBay prices for parts listed as fitting your {E(name)}, cheapest first. No reg needed.</p>
+<div class="find" id="find" data-make="{E(c[1])}" data-model="{E(c[2])}"><label for="yr">What year is your {E(c[2])}?</label><select id="yr"><option value="">Choose a year</option>{yrs}</select>
+<label id="pl">Which part do you need?</label><div class="parts" role="group" aria-labelledby="pl">{''.join(f'<button type="button">{E(p)}</button>' for p in parts)}</div></div>
+<div id="out" aria-live="polite"></div>
+<p>Know your reg? <a href="/">Search by reg</a> instead, and we'll check the engine too.</p>
+<h2>Which {E(name)} have I got?</h2><p>The {E(c[2])} has come in {len(c[5])} shapes in the years covered here: {E(codes)}. Parts for one often won't fit another. Dates are approximate, and cars from a changeover year can be either shape.</p>
+<table><tr><th>Years (approx.)</th><th>Shape</th></tr>{shapes}</table>
+<h2>Before you buy {E(name)} parts</h2><ul>{notes}<li>Always match the part number on your old part, or ask the seller to check your reg before you order.</li></ul>
+<h2>Parts for other cars</h2><ul class="cars">{others}</ul><script src="/cars/cars.js" defer></script>"""
+    os.makedirs('.'+path,exist_ok=True)
+    open('.'+path+'index.html','w',encoding='utf8').write(page(f"{name} Parts: Compare Prices by Year",f"Compare live prices on {name} brake pads, discs, filters and more. Choose your year, see parts listed for your car, and check which shape you have.",path,body,crumbs([('Home','/'),('Parts by car','/cars/'),(name,path)])))
+body='<div class="crumb"><a href="/">Home</a> › Parts by car</div><h1>Compare car parts by car</h1><p>Choose your car, then your year and part, to see live eBay prices. No reg needed.</p><ul class="cars">'+''.join(f'<li><a href="{u}">{E(n)}</a></li>' for n,u in sorted(names))+'</ul><h2>Car not listed?</h2><p><a href="/">Search with your reg</a>. That works for most UK cars.</p>'
+open('cars/index.html','w',encoding='utf8').write(page('Car Parts by Car: Compare UK Prices','Choose your car to compare live prices on brakes, filters, clutches and more. No reg needed.','/cars/',body,crumbs([('Home','/'),('Parts by car','/cars/')])))
+# shared fitment rules are copied from index.html so both searches always agree
+s=open('index.html',encoding='utf8').read()
+def cut(a,b): i=s.index(a); return s[i:s.index(b,i)]
+js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\n"+cut('function detectSearchType(input){','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+r"""
+var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('button')),part='',run=0;
+var make=box.dataset.make,model=box.dataset.model;
+function note(t){out.innerHTML='<p class="note">'+t+'</p>';}
+async function go(){
+  if(!part)return;
+  if(!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
+  var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=v.year+' '+make+' '+model;
+  note('Checking live prices for your '+esc(name)+'…');
+  try{
+    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(name)+'&type=name');
+    if(!r.ok)throw 0;
+    var d=await r.json();if(me!==run)return;
+    var rows=(d.items||[]).filter(function(x){if(x.isUsed||x.fit!=='exact'||!isRelevantResult(x.title,part))return false;x._f=fitOf(x.title,part,v,x.fit);return x._f.level==='match'&&/^https:\/\/www\.ebay\./.test(x.url);});
+    rows.sort(function(a,b){return a.totalPrice-b.totalPrice;});
+    if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>.');return;}
+    var h='<h2>'+esc(part)+' for a '+esc(name)+'</h2>';
+    if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
+    if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
+    rows.forEach(function(x){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ eBay lists this for your '+esc(name)+'</div><div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';});
+    out.innerHTML=h;
+  }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
+}
+btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
+yr.addEventListener('change',go);
+out.addEventListener('click',function(e){
+  if(e.target.tagName==='IMG')openPic(e.target);
+  if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier=eBay&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}
+});
+window._cars={fitOf:fitOf};
+})();
+"""
+open('cars/cars.js','w',encoding='utf8').write(js)
+urls=[('/','daily','1.0'),('/cars/','weekly','0.8')]+[(u,'weekly','0.7') for _,u in names]+[('/contact.html','monthly','0.4'),('/privacy.html','yearly','0.2'),('/terms.html','yearly','0.2')]
+open('sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{B}{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n' for u,f,p in urls)+'</urlset>\n')
+print(len(C),'car pages')
