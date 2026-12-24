@@ -154,6 +154,7 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .c-mini-bdg.free{background:var(--gn);color:var(--gr);}
 .best-rib{background:var(--gr);color:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:.42rem;padding:1px 4px;letter-spacing:.3px;display:inline-block;margin-bottom:2px;border-radius:2px;}
 
+@media(max-width:900px){#partIn,#partIn2{font-size:16px !important;}}
 .c-pic{display:block;width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid #E0E8F8;border-radius:6px;margin-bottom:4px;cursor:zoom-in;}
 .fit{font-family:'Nunito',sans-serif;font-weight:800;font-size:.68rem;line-height:1.25;margin-top:4px;}
 .fit.match{color:#1B7A3D;}.fit.check{color:#9A5200;}
@@ -898,10 +899,11 @@ function titleYears(title){
 function partEnd(x){var t=normT(x),f=/ front /.test(t),r=/ rear /.test(t);return f&&!r?'Front':r&&!f?'Rear':'';}
 function isSafetyPart(p){return !/fluid|cleaner|light|lamp|bulb/i.test(p)&&/\bbrake|caliper|\babs\b|steering|tie rod|track rod|wishbone|control arm|ball joint|shock|strut|coil spring|suspension|wheel bearing|anti roll/i.test(p);}
 function isUniversalPart(p){return /\boil \d|engine oil|fluid|coolant|antifreeze|bulb|tyre|tire/i.test(p);}
-function fitOf(title,part,v){
+function fitOf(title,part,v,ebayFit){
   var want=partEnd(part),got=partEnd(title);
   if(want&&got&&want!==got)return {level:'wrong'};
   if(!vehicleMakeOK(title,v&&v.make))return {level:'wrong'};
+  if(ebayFit==='exact')return {level:'match',years:true,text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]};
   if(detectSearchType(part)==='partnumber')return {level:'check',text:'Check this number matches your old part'};
   if(isUniversalPart(part))return {level:'check',text:'Check the size or spec for your car'};
   var t=normT(title),names=modelNames(v),year=parseInt(v&&v.year,10);
@@ -940,7 +942,7 @@ function showResults(v,part,data){
     if(seen[key])return false;
     seen[key]=true;
     if(!isRelevantResult(r.title||'',part)) return false;
-    r._fit=fitOf(r.title||'',part,v);
+    r._fit=fitOf(r.title||'',part,v,r.fit);
     if(r._fit.level==='wrong'){hiddenCount++;return false;}
     if(r._fit.level==='check'&&isSafetyPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     return true;
