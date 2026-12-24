@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds /cars/ pages, cars.js and sitemap.xml. Run from the repo root: python3 tools/build_cars.py"""
 import html,json,os,datetime
-E=html.escape; TODAY=datetime.date.today().isoformat(); B='https://www.comparemycarparts.com'
+E=html.escape; TODAY=datetime.date.today().isoformat(); B='https://comparemycarparts.com'
 PR="VW Group cars of the same year can have different brake sizes. A sticker in the service book or boot lists PR codes (such as 1LJ or 1ZE), and sellers use those codes to tell the sizes apart."
 EPB="Cars with an electric parking brake need the rear calipers put into service mode before the pads are changed. If you don't have the tool for that, leave rear brakes to a garage."
 WET="The 1.0 EcoBoost has a timing belt that runs in oil on many versions, so the exact oil grade matters. Check the handbook before you buy oil or a filter."

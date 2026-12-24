@@ -8,4 +8,4 @@ Disallow: /admin.html
 Disallow: /sw.js
 
 # Sitemap location
-Sitemap: https://www.comparemycarparts.com/sitemap.xml
+Sitemap: https://comparemycarparts.com/sitemap.xml
