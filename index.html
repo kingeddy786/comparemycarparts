@@ -899,11 +899,25 @@ function titleYears(title){
 function partEnd(x){var t=normT(x),f=/ front /.test(t),r=/ rear /.test(t);return f&&!r?'Front':r&&!f?'Rear':'';}
 function isSafetyPart(p){return !/fluid|cleaner|light|lamp|bulb/i.test(p)&&/\bbrake|caliper|\babs\b|steering|tie rod|track rod|wishbone|control arm|ball joint|shock|strut|coil spring|suspension|wheel bearing|anti roll/i.test(p);}
 function isUniversalPart(p){return /\boil \d|engine oil|fluid|coolant|antifreeze|bulb|tyre|tire/i.test(p);}
+// Same car, wrong engine: eBay confirms make, model and year, but not petrol or diesel or engine size.
+function isEnginePart(p){return /filter|clutch|flywheel|timing|water pump|thermostat|plug|alternator|starter|radiator|catalytic|dpf|exhaust|silencer|flexi|turbo|injector|gasket|belt|compressor|\bservice\b/i.test(p)&&!/cabin|pollen/i.test(p);}
+function engineCheck(title,v){
+  var t=normT(title),raw=(v&&v.raw)||{},fuel=String(raw.fuelType||'').toLowerCase(),cc=parseInt(raw.engineCapacity,10);
+  var diesel=/ (diesel|tdci|tdi|hdi|bluehdi|cdti|dci|crdi|jtd|jtdm|multijet|cdi|ddis|d 4d|duratorq) /.test(t.replace(/(\d)(tdci|cdti|tdi|hdi|dci|crdi)/g,'$1 $2')),petrol=/ (petrol|ecoboost|tsi|tfsi|fsi|vti|vvt|zetec|duratec|mpi|gdi|t gdi) /.test(t.replace(/ focus zetec| fiesta zetec/g,' '));
+  var isD=/diesel/.test(fuel),isP=/petrol/.test(fuel)&&!isD;
+  if(isP&&diesel&&!petrol)return 'wrong';
+  if(isD&&petrol&&!diesel)return 'wrong';
+  var sizes=String(title).match(/\b[0-7]\.\d(?=\b|[a-z])/gi);
+  if(cc>600&&sizes&&sizes.length&&!sizes.some(function(x){return Math.abs(parseFloat(x)-cc/1000)<0.076;}))return 'wrong';
+  return sizes&&cc>600?'ok':'unknown';
+}
 function fitOf(title,part,v,ebayFit){
+  var eng=isEnginePart(part)?engineCheck(title,v):'';
+  if(eng==='wrong')return {level:'wrong'};
   var want=partEnd(part),got=partEnd(title);
   if(want&&got&&want!==got)return {level:'wrong'};
   if(!vehicleMakeOK(title,v&&v.make))return {level:'wrong'};
-  if(ebayFit==='exact')return {level:'match',years:true,text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]};
+  if(ebayFit==='exact')return {level:'match',years:eng!=='unknown',text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(eng==='unknown'?'. Check your engine size':'')};
   if(detectSearchType(part)==='partnumber')return {level:'check',text:'Check this number matches your old part'};
   if(isUniversalPart(part))return {level:'check',text:'Check the size or spec for your car'};
   var t=normT(title),names=modelNames(v),year=parseInt(v&&v.year,10);
