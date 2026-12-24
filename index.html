@@ -832,7 +832,9 @@ function isRelevantResult(title, partName){
   for(var j=0;j<WRONG_NOUNS.length;j++){
     var bad = WRONG_NOUNS[j];
     if(partName.toLowerCase().indexOf(bad.trim())!==-1) continue;
-    if(t.indexOf(' '+bad)!==-1){
+    // whole words only: 'toy' must not hide Toyota, 'cap' must not hide Captur
+    var w1=' '+bad.trim();
+    if(t.indexOf(w1+' ')!==-1||t.indexOf(w1+'s ')!==-1||t.indexOf(w1+'es ')!==-1){
       return false;
     }
   }
