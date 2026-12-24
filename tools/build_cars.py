@@ -115,6 +115,11 @@ window._cars={fitOf:fitOf};
 })();
 """
 open('cars/cars.js','w',encoding='utf8').write(js)
+# Put a fingerprint on the script address so browsers fetch the new copy after every change
+import hashlib,glob
+ver=hashlib.sha256(js.encode()).hexdigest()[:10]
+for f in glob.glob('cars/*/index.html'):
+    h=open(f,encoding='utf8').read(); open(f,'w',encoding='utf8').write(h.replace('src="/cars/cars.js"',f'src="/cars/cars.js?v={ver}"'))
 urls=[('/','daily','1.0'),('/cars/','weekly','0.8')]+[(u,'weekly','0.7') for _,u in names]+[('/contact.html','monthly','0.4'),('/privacy.html','yearly','0.2'),('/terms.html','yearly','0.2')]
 open('sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{B}{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n' for u,f,p in urls)+'</urlset>\n')
 print(len(C),'car pages')
