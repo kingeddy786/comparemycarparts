@@ -132,7 +132,48 @@ function engineCheck(title,v){
   if(cc>600&&sizes&&sizes.length&&!sizes.some(function(x){return Math.abs(parseFloat(x)-cc/1000)<0.076;}))return 'wrong';
   return sizes&&cc>600?'ok':'unknown';
 }
+// Shapes by year. If a title names a shape of this model and none of them were on sale in the car's year, it's wrong.
+// [mark number or 0, letter, chassis codes, first year, last year]. Years overlap on purpose at changeovers.
+var SHAPES={
+ 'renault clio':[[1,'','',1990,1998],[2,'','',1998,2006],[3,'','',2005,2013],[4,'','',2012,2020],[5,'','',2019,2099]],
+ 'volkswagen golf':[[3,'','',1991,1999],[4,'','',1997,2006],[5,'','',2003,2009],[6,'','',2008,2013],[7,'','',2012,2021],[8,'','',2019,2099]],
+ 'volkswagen polo':[[3,'','6n 6n2',1994,2002],[4,'','9n 9n3',2001,2010],[5,'','6r 6c',2009,2018],[6,'','aw aw1',2017,2099]],
+ 'ford focus':[[1,'','',1998,2005],[2,'','',2004,2012],[3,'','',2010,2019],[4,'','',2018,2099]],
+ 'skoda octavia':[[1,'','1u',1996,2011],[2,'','1z',2004,2014],[3,'','5e',2012,2021],[4,'','nx',2019,2099]],
+ 'vauxhall astra':[[4,'g','',1998,2006],[5,'h','',2004,2014],[6,'j','',2009,2018],[7,'k','',2015,2022],[8,'l','',2021,2099]],
+ 'vauxhall corsa':[[1,'b','',1993,2001],[2,'c','',2000,2007],[3,'d','',2006,2015],[4,'e','',2014,2020],[5,'f','',2019,2099]],
+ 'bmw x5':[[0,'','e53',1999,2007],[0,'','e70',2006,2014],[0,'','f15 f85',2013,2019],[0,'','g05 f95',2018,2099]],
+ 'bmw 3 series':[[0,'','e46',1998,2007],[0,'','e90 e91 e92 e93',2004,2014],[0,'','f30 f31 f34 f80',2011,2020],[0,'','g20 g21 g28 g80',2018,2099]],
+ 'bmw 1 series':[[0,'','e81 e82 e87 e88',2004,2014],[0,'','f20 f21',2011,2020],[0,'','f40',2019,2099]],
+ 'audi a3':[[0,'','8l',1996,2004],[0,'','8p',2003,2013],[0,'','8v',2012,2021],[0,'','8y',2019,2099]],
+ 'audi a4':[[0,'','b5',1994,2001],[0,'','b6',2000,2006],[0,'','b7',2004,2009],[0,'','b8',2007,2016],[0,'','b9',2015,2025]],
+ 'mercedes benz c class':[[0,'','w203 s203',2000,2008],[0,'','w204 s204 c204',2007,2016],[0,'','w205 s205 c205 a205',2014,2023],[0,'','w206 s206',2021,2099]],
+ 'nissan qashqai':[[0,'','j10',2006,2014],[0,'','j11',2013,2022],[0,'','j12',2021,2099]],
+ 'nissan juke':[[0,'','f15',2010,2020],[0,'','f16',2019,2099]],
+ 'toyota prius':[[0,'','w2 xw20 nhw20',2003,2010],[0,'','w3 xw30 zvw30',2009,2016],[0,'','w5 xw50 zvw50',2015,2023]]
+};
+var ROMAN={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8};
+function wrongShape(title,v){
+  var mk=normT(v&&v.make).trim(),year=parseInt(v&&v.year,10),nm=modelNames(v)[0];
+  if(mk==='vw')mk='volkswagen';if(mk==='mercedes')mk='mercedes benz';
+  var list=nm&&SHAPES[mk+' '+nm];
+  if(!list||!year)return false;
+  var w=normT(title.replace(/\u2160/g,' i ').replace(/\u2161/g,' ii ').replace(/\u2162/g,' iii ').replace(/\u2163/g,' iv ').replace(/\u2164/g,' v ').replace(/\u2165/g,' vi ')).trim().split(' '),last=nm.split(' ').pop(),marks={},codes={},letters={},n=0,i,j,m;
+  for(i=0;i<w.length;i++){
+    if((m=w[i].match(/^mk(\d|[iv]+)$/))){var a=ROMAN[m[1]]||parseInt(m[1],10);if(a){marks[a]=1;n++;}}
+    if(w[i]==='mk'||w[i]==='mark'){for(j=i+1;j<w.length&&(ROMAN[w[j]]||/^[1-8]$/.test(w[j]));j++){marks[ROMAN[w[j]]||+w[j]]=1;n++;}}
+    if(w[i]===last&&w[i+1]){for(j=i+1;j<w.length&&ROMAN[w[j]]&&(w[j]!=='i'||w[j+1]==='ii');j++){marks[ROMAN[w[j]]]=1;n++;}if(/^[a-l]$/.test(w[i+1])&&w[i+1]!=='i')letters[w[i+1]]=1;}
+    codes[w[i]]=1;
+  }
+  var named=false;
+  for(i=0;i<list.length;i++){
+    var s=list[i],hit=(s[0]&&marks[s[0]])||(s[1]&&letters[s[1]])||(s[2]&&s[2].split(' ').some(function(c){return codes[c];}));
+    if(hit){named=true;if(year>=s[3]&&year<=s[4])return false;}
+  }
+  return named;
+}
 function fitOf(title,part,v,ebayFit){
+  if(detectSearchType(part)!=='partnumber'&&wrongShape(title,v))return {level:'wrong'};
   var eng=isEnginePart(part)?engineCheck(title,v):'';
   if(eng==='wrong')return {level:'wrong'};
   var want=partEnd(part),got=partEnd(title);
