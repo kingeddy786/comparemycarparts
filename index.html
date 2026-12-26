@@ -933,7 +933,7 @@ function isRelevantResult(title, partName){
 // === VEHICLE MAKE FILTER ===
 // Drop listings that mention OTHER car makes but not the user's car make.
 // Allows universal parts (no make mentioned) and multi-fit listings.
-var VEHICLE_MAKES = ['bmw','vw','volkswagen','ford','vauxhall','audi','mercedes','benz','renault','peugeot','citroen','fiat','toyota','honda','nissan','mazda','hyundai','kia','skoda','seat','mini','opel','volvo','jaguar','porsche','ferrari','lamborghini','maserati','bentley','tesla','jeep','chevrolet','mitsubishi','subaru','suzuki','lexus','infiniti','alfa','saab','dacia','smart','mclaren','lotus','aston','rover'];
+var VEHICLE_MAKES = ['bmw','vw','volkswagen','ford','vauxhall','audi','mercedes','benz','renault','peugeot','citroen','fiat','toyota','honda','nissan','mazda','hyundai','kia','skoda','seat','mini','opel','volvo','jaguar','porsche','ferrari','lamborghini','maserati','bentley','tesla','jeep','chevrolet','mitsubishi','subaru','suzuki','lexus','infiniti','alfa','saab','dacia','smart','mclaren','lotus','aston','rover','daihatsu','isuzu','iveco','ldv','maxus','daewoo','chrysler','dodge','ssangyong','proton','perodua'];
 var MAKE_ALIASES = {
   'volkswagen':['vw','volkswagen'],
   'vw':['vw','volkswagen'],
@@ -941,6 +941,11 @@ var MAKE_ALIASES = {
   'mercedes':['mercedes','benz'],
   'land rover':['rover','land rover'],
   'range rover':['rover','range rover','land rover'],
+  'chevrolet':['chevrolet','daewoo'],
+  'daewoo':['daewoo','chevrolet'],
+  'jeep':['jeep','chrysler'],
+  'ldv':['ldv','maxus'],
+  'maxus':['maxus','ldv'],
   'aston martin':['aston','aston martin'],
   'alfa romeo':['alfa','alfa romeo']
 };

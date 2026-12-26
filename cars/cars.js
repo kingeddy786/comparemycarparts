@@ -10,6 +10,73 @@ function detectSearchType(input){
   if(trimmed.length<=20 && digitsOnly.length>=4 && /[A-Z0-9]/.test(trimmed.toUpperCase()) && !/\s/.test(trimmed))return 'partnumber';
   return 'name';
 }
+// === GSF BY PART NUMBER ===
+// eBay says which parts fit the car. We take the maker's part number from listings that name the car,
+// and show GSF's price for that same maker and number. Never guesses from a part name alone.
+var GSF_NAME='GSF Car Parts';
+function gsfBrands(p){
+  if(/brake|caliper/i.test(p))return ['febi','brembo','textar','delphi','bosch'];
+  if(/filter/i.test(p))return ['bosch','mann','febi','blue print','mahle'];
+  if(/clutch|flywheel/i.test(p))return ['luk','sachs','valeo'];
+  if(/shock|strut|spring|suspension/i.test(p))return ['sachs','monroe','kyb','bilstein'];
+  if(/wishbone|control arm|ball joint|tie rod|track rod|drop link|bush/i.test(p))return ['febi','lemforder','delphi','trw'];
+  if(/belt|water pump|tensioner/i.test(p))return ['gates','ina','skf','febi'];
+  if(/bearing/i.test(p))return ['skf','fag','febi'];
+  if(/plug|coil|sensor|battery|wiper/i.test(p))return ['bosch','ngk','valeo','febi'];
+  if(/alternator|starter|radiator|condenser|compressor/i.test(p))return ['valeo','bosch','nissens','denso'];
+  return ['febi','bosch','delphi'];
+}
+function partNumbers(title){
+  var t=String(title||'').toUpperCase(),out={},m;
+  var re=/\b(P ?\d\d ?\d\d\d|[0F] ?\d\d\d ?[0-9A-Z]{3} ?[0-9A-Z]{3})\b/g;
+  while((m=re.exec(t))){var j=m[1].replace(/ /g,'');if(/^P\d{5}$|^[0F]\d{3}[0-9A-Z]{6}$/.test(j))out[j]=1;}
+  t.split(/[\s,;:()\[\]|]+/).forEach(function(w){
+    w=w.replace(/[^A-Z0-9]/g,'');
+    if(w.length<4||w.length>16||(w.match(/\d/g)||[]).length<3)return;
+    if(/^(19|20)\d\d$|^(19|20)\d\d(19|20)?\d\d$|^\d+(MM|CC|KW|BHP|HP|ML|L|V|W|AH|X)$|^MK\d|^\d+X\d+/.test(w))return;
+    out[w]=1;
+  });
+  return Object.keys(out);
+}
+function titleNamesModel(title,v){
+  var t=normT(title);
+  return modelNames(v).some(function(n){return t.indexOf(' '+n+' ')!==-1;});
+}
+function gsfWanted(items,part,v){
+  var want={};
+  items.forEach(function(r){
+    if(r.isFeed||r.isUsed||r.fit!=='exact'||!titleNamesModel(r.title,v)||!isRelevantResult(r.title||'',part))return;
+    var f=fitOf(r.title||'',part,v,r.fit);
+    if(f.level!=='match')return;
+    partNumbers(r.title).forEach(function(n){(want[n]=want[n]||[]).push({title:r.title,years:f.years});});
+  });
+  return want;
+}
+function gsfRows(products,want,part){
+  var seen={},pe=partEnd(part);
+  return products.map(function(g){
+    if(!(g.price>=1)||seen[g.mpn])return null;
+    var brand=normT(g.brand),src=(want[g.matched]||[]).filter(function(s){
+      var t=normT(s.title),b=brand.trim();
+      return b&&(t.indexOf(' '+b+' ')!==-1||t.indexOf(' '+b.split(' ')[0]+' ')!==-1);
+    })[0];
+    if(!src)return null;
+    if(/(fitting|repair|accessory|mounting) (kit|set)/i.test(g.name)&&!/fitting|repair|accessory|mounting/i.test(part))return null;
+    var ge=partEnd(g.name),se=partEnd(src.title);
+    if((pe&&ge&&pe!==ge)||(se&&ge&&se!==ge)||!isRelevantResult(g.name,part))return null;
+    seen[g.mpn]=1;
+    return {title:g.name.replace(/\s*\|\s*GSF Car Parts\s*$/i,'')+(normT(g.name).indexOf(normT(g.matched))===-1?' - '+g.matched:''),price:Number(g.price).toFixed(2),totalPrice:Number(g.price).toFixed(2),url:g.deep_link,seller:'',supplier:GSF_NAME,isUsed:false,isFeed:true,isGsf:true,gsfYears:src.years,gsfNo:g.matched,image:g.image_url||'',inStock:g.in_stock==1};
+  }).filter(Boolean);
+}
+async function fetchGsf(part,v,mainItems){
+  try{
+    if(detectSearchType(part)==='partnumber'||isUniversalPart(part))return [];
+    var want=gsfWanted(mainItems,part,v),nums=Object.keys(want).slice(0,250),out=[];
+    var packs=[];for(var i=0;i<nums.length;i+=25)packs.push(nums.slice(i,i+25));
+    (await Promise.all(packs.map(function(p){return fetch(FEEDS_URL+'/api/gsf-test?mpn='+encodeURIComponent(p.join(','))).then(function(r){return r.json();}).catch(function(){return {};});}))).forEach(function(d){out=out.concat(d.products||[]);});
+    return gsfRows(out,want,part).sort(function(x,y){return (y.inStock-x.inStock)||(x.price-y.price);}).slice(0,6);
+  }catch(e){return [];}
+}
 var WRONG_NOUNS = [
   'pedal','hose','gasket','seal','sealing ring','clip','retaining',
   'cover','trim','surround','mount','mounting','bracket','bush','bushing',
@@ -62,7 +129,7 @@ function isRelevantResult(title, partName){
 // === VEHICLE MAKE FILTER ===
 // Drop listings that mention OTHER car makes but not the user's car make.
 // Allows universal parts (no make mentioned) and multi-fit listings.
-var VEHICLE_MAKES = ['bmw','vw','volkswagen','ford','vauxhall','audi','mercedes','benz','renault','peugeot','citroen','fiat','toyota','honda','nissan','mazda','hyundai','kia','skoda','seat','mini','opel','volvo','jaguar','porsche','ferrari','lamborghini','maserati','bentley','tesla','jeep','chevrolet','mitsubishi','subaru','suzuki','lexus','infiniti','alfa','saab','dacia','smart','mclaren','lotus','aston','rover'];
+var VEHICLE_MAKES = ['bmw','vw','volkswagen','ford','vauxhall','audi','mercedes','benz','renault','peugeot','citroen','fiat','toyota','honda','nissan','mazda','hyundai','kia','skoda','seat','mini','opel','volvo','jaguar','porsche','ferrari','lamborghini','maserati','bentley','tesla','jeep','chevrolet','mitsubishi','subaru','suzuki','lexus','infiniti','alfa','saab','dacia','smart','mclaren','lotus','aston','rover','daihatsu','isuzu','iveco','ldv','maxus','daewoo','chrysler','dodge','ssangyong','proton','perodua'];
 var MAKE_ALIASES = {
   'volkswagen':['vw','volkswagen'],
   'vw':['vw','volkswagen'],
@@ -70,6 +137,11 @@ var MAKE_ALIASES = {
   'mercedes':['mercedes','benz'],
   'land rover':['rover','land rover'],
   'range rover':['rover','range rover','land rover'],
+  'chevrolet':['chevrolet','daewoo'],
+  'daewoo':['daewoo','chevrolet'],
+  'jeep':['jeep','chrysler'],
+  'ldv':['ldv','maxus'],
+  'maxus':['maxus','ldv'],
   'aston martin':['aston','aston martin'],
   'alfa romeo':['alfa','alfa romeo']
 };
