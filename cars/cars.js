@@ -7,7 +7,7 @@ function detectSearchType(input){
   if(!input)return 'name';
   var trimmed=input.trim();
   if(/^\d{1,2}\s?w\s?-?\s?\d{2}$/i.test(trimmed)||/^\d{3}\s?\/\s?\d{2}/.test(trimmed))return 'name'; // oil grade or tyre size
-  if(/^[a-z]{1,4}[ -]\d{4,}[a-z]?$/i.test(trimmed))return 'partnumber'; // "BBP 1864"
+  if(/^[a-z]{1,4}[ -](?!(19|20)\d\d$)\d{4,}[a-z]?$/i.test(trimmed))return 'partnumber'; // "BBP 1864"
   if(/^\d[\d ]+$/.test(trimmed)&&trimmed.replace(/ /g,'').length>=8)return 'partnumber'; // "34 21 6 761 239"
   var digitsOnly=trimmed.replace(/[^0-9]/g,'');
   var lettersOnly=trimmed.replace(/[^a-zA-Z]/g,'');
