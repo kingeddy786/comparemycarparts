@@ -713,7 +713,7 @@ function selAC2(name){document.getElementById('partIn2').value=name;closeAC2();d
 function closeAC2(){var d=document.getElementById('acDrop2');if(d)d.classList.remove('open');}
 function pickCat(name){
   if(!vehicle){shakePlate();return;}
-  if(name==='Service'){alert('Service kits coming soon. Search individual parts for now.');return;}
+  if(name==='Service')name='Service kit';
   document.getElementById('partIn').value=name;
   doSearch();
 }
