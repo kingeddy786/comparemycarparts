@@ -828,8 +828,19 @@ function gsfRows(products,want,part){
     return {title:g.name.replace(/\s*\|\s*GSF Car Parts\s*$/i,'')+(normT(g.name).indexOf(normT(g.matched))===-1?' - '+g.matched:''),price:Number(g.price).toFixed(2),totalPrice:Number(g.price).toFixed(2),url:g.deep_link,seller:'',supplier:GSF_NAME,isUsed:false,isFeed:true,isGsf:true,gsfYears:src.years,gsfNo:g.matched,image:g.image_url||'',inStock:g.in_stock==1};
   }).filter(Boolean);
 }
+async function fetchGsfOil(part){
+  var d=await (await fetch(FEEDS_URL+'/api/gsf-test?oil='+oilGrades(part)[0])).json(),small=[],big=[];
+  (d.products||[]).forEach(function(g){
+    var m=String(g.name).match(/(\d+(?:\.\d+)?)\s?l(?:t|tr|itre|itres)?\b/i),l=m?parseFloat(m[1]):0;
+    if(!(g.price>=1)||!l||l>7||g.in_stock!=1)return;
+    var r={title:g.name.replace(/\s*\|\s*GSF Car Parts\s*$/i,''),price:Number(g.price).toFixed(2),totalPrice:Number(g.price).toFixed(2),url:g.deep_link,seller:'',supplier:GSF_NAME,isUsed:false,isFeed:true,isGsf:true,isOil:true,image:g.image_url||'',inStock:true};
+    (l<4?small:big).push(r);
+  });
+  return small.slice(0,3).concat(big.slice(0,3));
+}
 async function fetchGsf(part,v,mainItems){
   try{
+    if(isOilPart(part))return await fetchGsfOil(part);
     if(detectSearchType(part)==='partnumber'||isUniversalPart(part))return [];
     var want=gsfWanted(mainItems,part,v),nums=Object.keys(want).slice(0,250),out=[];
     var packs=[];for(var i=0;i<nums.length;i+=25)packs.push(nums.slice(i,i+25));
@@ -907,7 +918,12 @@ function coreNouns(partName){
   return partName.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/)
     .filter(function(w){return w.length>2 && POSITION_WORDS.indexOf(w)===-1;});
 }
+// Engine oil: the grade must match exactly, and bike, garden and gearbox oils are never right
+function oilGrades(t){var out=[],re=/(?:^|[^\d])(\d{1,2})\s?w\s?[-\/]?\s?(\d{2})(?!\d)/gi,m;while((m=re.exec(String(t||''))))out.push(m[1]+'w'+m[2]);return out;}
+function isOilPart(p){return /\boil\b/i.test(p)&&oilGrades(p).length>0;}
+function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
 function isRelevantResult(title, partName){
+  if(isOilPart(partName))return oilGrades(title).indexOf(oilGrades(partName)[0])!==-1&&!/motor ?cycle|motor ?bike|\bmoto\b|\b[24]t\b|\b(2|4|two|four)[ -]?stroke|scooter|marine|outboard|mower|garden|tractor|gear ?(box)? ?oil|transmission|fork oil|\bused\b|empty|sticker/i.test(title||'');
   var t = ' ' + (title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
   var core = coreNouns(partName);
   if(core.length===0) return true;
@@ -1059,6 +1075,7 @@ function fitOf(title,part,v,ebayFit){
   if(yr0&&ys0.length&&!ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1];}))return {level:'wrong'};
   if(ebayFit==='exact')return {level:'match',years:eng!=='unknown',text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(eng==='unknown'?'. Check your engine size':'')};
   if(detectSearchType(part)==='partnumber')return {level:'check',text:'Check this number matches your old part'};
+  if(isOilPart(part))return {level:'check',text:'Check your handbook for the right oil spec'};
   if(isUniversalPart(part))return {level:'check',text:'Check the size or spec for your car'};
   var t=normT(title),names=modelNames(v),year=parseInt(v&&v.year,10);
   var mk=normT(v&&v.make).trim(),als=MAKE_ALIASES[mk]||MAKE_ALIASES[mk.replace(' ','-')]||[mk];
@@ -1095,8 +1112,9 @@ function showResults(v,part,data){
     var key=(r.title||'').toLowerCase().trim()+'|'+(r.seller||'').toLowerCase().trim()+'|'+(r.price||'');
     if(seen[key])return false;
     seen[key]=true;
+    if(r.isUsed&&isFluidPart(part))return false; // never used oil or fluid
     if(!isRelevantResult(r.title||'',part)) return false;
-    r._fit=r.isGsf?{level:'match',years:false,text:'Part '+r.gsfNo+' is listed on eBay for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(isEnginePart(part)&&!r.gsfYears?'. Check your engine size':'')}:fitOf(r.title||'',part,v,r.fit);
+    r._fit=r.isGsf&&!r.isOil?{level:'match',years:false,text:'Part '+r.gsfNo+' is listed on eBay for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(isEnginePart(part)&&!r.gsfYears?'. Check your engine size':'')}:fitOf(r.title||'',part,v,r.fit);
     if(r._fit.level==='wrong'){hiddenCount++;return false;}
     if(r._fit.level==='check'&&isSafetyPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     return true;
