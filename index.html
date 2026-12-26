@@ -1156,6 +1156,10 @@ function isPrestigeMake(makeName){
   }
   return false;
 }
+function gsfNearTop(top,gsf){return Number(top)>0&&Number(gsf)<Number(top)*3;}
+// The reg lookup puts the gearbox in the model name on many cars ("CX-5 Sport Edition Auto")
+function isAutomatic(v){return /\b(auto|automatic|dsg|cvt|dct|pdk|tiptronic|steptronic|multitronic|powershift|s[ -]tronic|e-cvt)\b/i.test(String((v&&v.model)||'')+' '+String((v&&v.name)||''));}
+function isClutchPart(p){return /\bclutch/i.test(p)&&!/air ?con|a\/c|compressor|fan|viscous/i.test(p);}
 function renderResults(part,v){
   if(!v)v=vehicle;
   var list=document.getElementById('resList');
@@ -1177,9 +1181,9 @@ function renderResults(part,v){
   });
   var allCards=[];
   liveRows.forEach(function(r,i){r.isBest=(i===0&&r.fit==='match'&&r.fitYears&&!r.isUsed);allCards.push(r);});
-  // keep the cheapest GSF price in view, straight after the top result
+  // keep the cheapest GSF price in view, straight after the top result, unless it costs three times as much or more
   var gi=allCards.findIndex(function(r){return r.isGsf;});
-  if(gi>1)allCards.splice(1,0,allCards.splice(gi,1)[0]);
+  if(gi>1&&gsfNearTop(allCards[0].totalPrice,allCards[gi].totalPrice))allCards.splice(1,0,allCards.splice(gi,1)[0]);
   if(currentFilter!=='used'){
     var isPrestige=v && isPrestigeMake(v.name);
     var supsToShow=ALL_SUPS.slice();
@@ -1205,6 +1209,7 @@ function renderResults(part,v){
     return;
   }
   var html='',car=v?((v.make||'')+' '+(v.model||'').split(' ')[0]).trim():'your car';
+  if(isClutchPart(part)&&isAutomatic(v))html+='<div class="fitnote"><strong>Your car is an automatic.</strong> Most clutch kits are for manual cars, so check before you buy.</div>';
   if(isSafetyPart(part))html+='<div class="fitnote"><strong>Safety part.</strong> Check the part number'+(/brake/i.test(part)?' and brake type (cars of the same model can have different brakes)':'')+' with the seller or a garage before you buy.</div>';
   if(!liveRows.length&&currentFilter!=='today')html+='<div class="fitnote">We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
