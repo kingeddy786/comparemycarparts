@@ -80,8 +80,21 @@ async function fetchGsfOil(part){
   });
   return small.slice(0,3).concat(big.slice(0,3));
 }
+// GSF sells service filters one by one, so a service kit search also looks up its oil, air and cabin filters
+function isServiceKit(p){return /\b(service|filter) (kit|parts|set)|full service/i.test(p)&&!/gearbox|transmission|brake|caliper|carb|injector|clutch/i.test(p);}
+async function fetchGsfFilters(v){
+  var got=await Promise.all(['Oil Filter','Air Filter','Cabin Filter'].map(async function(f){
+    try{
+      var d=await (await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(f)+'&vehicle='+encodeURIComponent(v.name)+'&type=name&brands='+encodeURIComponent(gsfBrands(f)[0]+'|'+gsfBrands(f).slice(1).join(', ')))).json();
+      var rows=(await fetchGsf(f,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})))).filter(function(r){return r.inStock;});
+      return rows.slice(0,1).map(function(r){r.kitPart=f;return r;});
+    }catch(e){return [];}
+  }));
+  return got[0].concat(got[1],got[2]);
+}
 async function fetchGsf(part,v,mainItems){
   try{
+    if(isServiceKit(part))return await fetchGsfFilters(v);
     if(isOilPart(part))return await fetchGsfOil(part);
     if(detectSearchType(part)==='partnumber'||isUniversalPart(part))return [];
     var want=gsfWanted(mainItems,part,v),nums=Object.keys(want).slice(0,250),out=[];

@@ -839,8 +839,21 @@ async function fetchGsfOil(part){
   });
   return small.slice(0,3).concat(big.slice(0,3));
 }
+// GSF sells service filters one by one, so a service kit search also looks up its oil, air and cabin filters
+function isServiceKit(p){return /\b(service|filter) (kit|parts|set)|full service/i.test(p)&&!/gearbox|transmission|brake|caliper|carb|injector|clutch/i.test(p);}
+async function fetchGsfFilters(v){
+  var got=await Promise.all(['Oil Filter','Air Filter','Cabin Filter'].map(async function(f){
+    try{
+      var d=await (await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(f)+'&vehicle='+encodeURIComponent(v.name)+'&type=name&brands='+encodeURIComponent(gsfBrands(f)[0]+'|'+gsfBrands(f).slice(1).join(', ')))).json();
+      var rows=(await fetchGsf(f,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})))).filter(function(r){return r.inStock;});
+      return rows.slice(0,1).map(function(r){r.kitPart=f;return r;});
+    }catch(e){return [];}
+  }));
+  return got[0].concat(got[1],got[2]);
+}
 async function fetchGsf(part,v,mainItems){
   try{
+    if(isServiceKit(part))return await fetchGsfFilters(v);
     if(isOilPart(part))return await fetchGsfOil(part);
     if(detectSearchType(part)==='partnumber'||isUniversalPart(part))return [];
     var want=gsfWanted(mainItems,part,v),nums=Object.keys(want).slice(0,250),out=[];
@@ -1114,9 +1127,11 @@ function showResults(v,part,data){
     if(seen[key])return false;
     seen[key]=true;
     if(r.isUsed&&isFluidPart(part))return false; // never used oil or fluid
-    if(!isRelevantResult(r.title||'',part)) return false;
-    r._fit=r.isGsf&&!r.isOil?{level:'match',years:false,text:'Part '+r.gsfNo+' is listed on eBay for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(isEnginePart(part)&&!r.gsfYears?'. Check your engine size':'')}:fitOf(r.title||'',part,v,r.fit);
+    if(!r.kitPart&&!isRelevantResult(r.title||'',part)) return false;
+    r._fit=r.isGsf&&!r.isOil?{level:'match',years:false,text:(r.kitPart?r.kitPart+' only, not a full kit. ':'')+'Part '+r.gsfNo+' is listed on eBay for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(isEnginePart(part)&&!r.gsfYears?'. Check your engine size':'')}:fitOf(r.title||'',part,v,r.fit);
     if(r._fit.level==='wrong'){hiddenCount++;return false;}
+    // partner shop parts that don't name this car (carburettor kits, motorbike filters) are not worth showing
+    if(r.isFeed&&!r.isGsf&&r._fit.level==='check'&&!isUniversalPart(part)&&!isOilPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     if(r._fit.level==='check'&&isSafetyPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     return true;
   });
@@ -1196,7 +1211,7 @@ function renderResults(part,v){
   else if(currentFilter==='today')ebayRows=[];
   else ebayRows=ebayNew.concat(ebayUsed);
   ebayRows.forEach(function(r){
-    liveRows.push({sup:{n:r.supplier||'eBay'},isLive:true,part:part,partTitle:r.title,price:r.price,delCost:r.deliveryCost,seller:r.seller,url:r.url,isUsed:r.isUsed,isFeed:r.isFeed,isGsf:r.isGsf,inStock:r.inStock,img:/^https:\/\//.test(r.image||'')?r.image:'',fit:r._fit&&r._fit.level,fitText:r._fit&&r._fit.text,fitYears:!!(r._fit&&r._fit.years),pos:partEnd(r.title),totalPrice:parseFloat(r.totalPrice||r.price)});
+    liveRows.push({sup:{n:r.supplier||'eBay'},isLive:true,part:part,partTitle:r.title,price:r.price,delCost:r.deliveryCost,seller:r.seller,url:r.url,isUsed:r.isUsed,isFeed:r.isFeed,isGsf:r.isGsf,kitPart:r.kitPart,inStock:r.inStock,img:/^https:\/\//.test(r.image||'')?r.image:'',fit:r._fit&&r._fit.level,fitText:r._fit&&r._fit.text,fitYears:!!(r._fit&&r._fit.years),pos:partEnd(r.title),totalPrice:parseFloat(r.totalPrice||r.price)});
   });
   liveRows.sort(function(a,b){
     if(a.fit!==b.fit)return a.fit==='match'?-1:1;
@@ -1205,9 +1220,16 @@ function renderResults(part,v){
   });
   var allCards=[];
   liveRows.forEach(function(r,i){r.isBest=(i===0&&!isOilPart(part)&&r.fit==='match'&&r.fitYears&&!r.isUsed);allCards.push(r);});
+  // single filters go together, straight after the first full kit
+  var singles=allCards.filter(function(r){return r.kitPart;});
+  if(singles.length){
+    singles.sort(function(a,b){var o=['Oil Filter','Air Filter','Cabin Filter'];return o.indexOf(a.kitPart)-o.indexOf(b.kitPart);});
+    allCards=allCards.filter(function(r){return !r.kitPart;});
+    allCards.splice.apply(allCards,[Math.min(1,allCards.length),0].concat(singles));
+  }
   // keep the cheapest GSF price in view, straight after the top result, unless it costs three times as much or more
   var gi=allCards.findIndex(function(r){return r.isGsf;});
-  if(gi>1&&gsfNearTop(allCards[0].totalPrice,allCards[gi].totalPrice))allCards.splice(1,0,allCards.splice(gi,1)[0]);
+  if(gi>1&&!singles.length&&gsfNearTop(allCards[0].totalPrice,allCards[gi].totalPrice))allCards.splice(1,0,allCards.splice(gi,1)[0]);
   if(currentFilter!=='used'){
     var isPrestige=v && isPrestigeMake(v.name);
     var supsToShow=ALL_SUPS.slice();
