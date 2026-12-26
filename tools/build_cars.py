@@ -53,7 +53,7 @@ def page(title,desc,path,body,ld):
 <footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer></body></html>
 """
 def crumbs(items): return {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":B+u} for i,(n,u) in enumerate(items)]}
-os.makedirs('cars',exist_ok=True); open('cars/cars.css','w',encoding='utf8').write(CSS)
+os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.shopbar{padding'):_x.index('.crow:last-child')].replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;')+".morebtn{border-radius:10px;margin-bottom:10px}.pf{margin-top:16px}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
 names=[(f"{c[1]} {c[2]}",f"/cars/{slug(c)}/") for c in C]
 for c in C:
     name=f"{c[1]} {c[2]}"; path=f"/cars/{slug(c)}/"; auto=len(c)>7
@@ -66,9 +66,10 @@ for c in C:
     codes=', '.join(b for _,b in c[5][:-1])+' and '+c[5][-1][1]
     body=f"""<div class="crumb"><a href="/">Home</a> › <a href="/cars/">Parts by car</a> › {E(name)}</div>
 <h1>{E(name)} parts: compare prices</h1>
-<p>Pick your year and the part you need to compare eBay and GSF Car Parts prices for parts listed as fitting your {E(name)}. No reg needed.</p>
+<p>Pick your year and the part you need to compare eBay and GSF Car Parts prices for parts listed as fitting your {E(name)}, and check Amazon and more shops from the same page. No reg needed.</p>
 <div class="find" id="find" data-make="{E(c[1])}" data-model="{E(c[2])}"><label for="yr">What year is your {E(c[2])}?</label><select id="yr"><option value="">Choose a year</option>{yrs}</select>
-<label id="pl">Which part do you need?</label><div class="parts" role="group" aria-labelledby="pl">{''.join(f'<button type="button">{E(p)}</button>' for p in parts)}</div></div>
+<label id="pl">Which part do you need?</label><div class="parts" role="group" aria-labelledby="pl">{''.join(f'<button type="button">{E(p)}</button>' for p in parts)}</div>
+<form id="pf" class="pf"><label for="pq">Or type a part name or part number</label><div><input id="pq" type="text" placeholder="e.g. Alternator or BBP1864" autocomplete="off"/><button type="submit">Search</button></div></form></div>
 <div id="out" aria-live="polite"></div>
 <p>Know your reg? <a href="/">Search by reg</a> instead, and we'll check the engine too.</p>
 <h2>Which {E(name)} have I got?</h2><p>The {E(c[2])} has come in {len(c[5])} shapes in the years covered here: {E(codes)}. Parts for one often won't fit another. Dates are approximate, and cars from a changeover year can be either shape.</p>
@@ -84,40 +85,58 @@ s=open('index.html',encoding='utf8').read()
 def cut(a,b): i=s.index(a); return s[i:s.index(b,i)]
 import re
 gsf_logo=re.search(r"'GSF Car Parts': '<img alt=\"GSF Car Parts\" src=\"(data:image/png;base64,[A-Za-z0-9+/=]+)\"/>'",s).group(1)
-js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('function detectSearchType(input){','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('function gsfNearTop(','// The reg lookup puts')+r"""
-var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('button')),part='',run=0;
+js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('function detectSearchType(input){','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
+var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
 function note(t){out.innerHTML='<p class="note">'+t+'</p>';}
+function goTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
+function trackClick(s,p){try{fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(s)+'&part='+encodeURIComponent(p)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true});}catch(x){}}
+window.goTo=goTo;window.trackClick=trackClick;window.toggleMore=toggleMore;
 async function go(){
   if(!part)return;
-  if(!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
-  var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=v.year+' '+make+' '+model;
-  note('Checking live prices for your '+esc(name)+'…');
+  var byNumber=detectSearchType(part)==='partnumber';
+  if(!byNumber&&!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
+  var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=(v.year+' '+make+' '+model).trim();
+  if(byNumber)v={make:'',model:'',year:'',raw:{}};
+  note(byNumber?'Looking up part number '+esc(part)+'…':'Checking live prices for your '+esc(name)+'…');
   try{
-    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(name)+'&type=name'+(isUniversalPart(part)?'':'&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
+    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(byNumber?'':name)+'&type='+(byNumber?'partnumber':'name')+(byNumber||isUniversalPart(part)?'':'&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
     if(!r.ok)throw 0;
     var d=await r.json();if(me!==run)return;
-    var rows=(d.items||[]).filter(function(x){if(x.isUsed||x.fit!=='exact'||!isRelevantResult(x.title,part))return false;x._f=fitOf(x.title,part,v,x.fit);return x._f.level==='match'&&/^https:\/\/www\.ebay\./.test(x.url);});
+    var rows=(d.items||[]).filter(function(x){if(byNumber)return !x.isUsed&&titleHasNumber(x.title,part)&&/^https:\/\/www\.ebay\./.test(x.url);if(x.isUsed||x.fit!=='exact'||!isRelevantResult(x.title,part))return false;x._f=fitOf(x.title,part,v,x.fit);return x._f.level==='match'&&/^https:\/\/www\.ebay\./.test(x.url);});
     rows.sort(function(a,b){return a.totalPrice-b.totalPrice;});
     // GSF: same maker and part number as an eBay listing for this car (rules shared with index.html)
     var gsf=await fetchGsf(part,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})));if(me!==run)return;
     if(gsf.length){
       rows=rows.concat(gsf).sort(function(a,b){return a.totalPrice-b.totalPrice;});
-      var gi=rows.findIndex(function(x){return x.isGsf;});
-      if(gi>1&&gsfNearTop(rows[0].totalPrice,rows[gi].totalPrice))rows.splice(1,0,rows.splice(gi,1)[0]);
     }
-    if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>.');return;}
-    var h='<h2>'+esc(part)+' for a '+esc(name)+'</h2>';
+    var cards=rows.map(function(x){return {sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,row:x};});
+    ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty')return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
+    var groups=shopGroups(cards),bar=shopBar(groups);
+    if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
+    if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
+    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+bar;
+    if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
-    rows.forEach(function(x){
-      if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name)+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return;}
-      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ eBay lists this for your '+esc(name)+'</div><div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';});
+    function rowHtml(c){
+      var x=c.row,h='';
+      if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'GSF lists this under part number '+esc(x.gsfNo):'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return h;}
+      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'Title shows part number '+esc(part):'eBay lists this for your '+esc(name))+'</div><div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
+      return h;
+    }
+    groups.forEach(function(g,i){
+      if(!g.live)return;
+      h+='<div id="shop'+i+'">'+g.first.map(rowHtml).join('');
+      if(g.more.length){var m='See '+g.more.length+' more from '+g.n;h+='<button type="button" class="morebtn" aria-expanded="false" data-more="'+esc(m)+' ▾" data-less="Hide extra '+esc(g.n)+' results ▴" onclick="toggleMore(this,\'more'+i+'\')">'+esc(m)+' ▾</button><div id="more'+i+'" hidden>'+g.more.map(rowHtml).join('')+'</div>';}
+      h+='</div>';
+    });
     out.innerHTML=h;
   }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
 }
 btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
 yr.addEventListener('change',go);
+pf.addEventListener('submit',function(e){e.preventDefault();var q=pq.value.trim();if(!q){pq.focus();return;}btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});part=q;pq.blur();go();if(yr.value||detectSearchType(q)==='partnumber')goTo('out');});
 out.addEventListener('click',function(e){
   if(e.target.tagName==='IMG'&&!e.target.classList.contains('glogo'))openPic(e.target);
   if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}

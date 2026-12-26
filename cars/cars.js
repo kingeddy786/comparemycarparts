@@ -6,6 +6,8 @@ var GSF_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQBAMAAAB8P++e
 function detectSearchType(input){
   if(!input)return 'name';
   var trimmed=input.trim();
+  if(/^\d{1,2}\s?w\s?-?\s?\d{2}$/i.test(trimmed)||/^\d{3}\s?\/\s?\d{2}/.test(trimmed))return 'name'; // oil grade or tyre size
+  if(/^[a-z]{1,4}[ -]\d{4,}[a-z]?$/i.test(trimmed))return 'partnumber'; // "BBP 1864"
   var digitsOnly=trimmed.replace(/[^0-9]/g,'');
   var lettersOnly=trimmed.replace(/[^a-zA-Z]/g,'');
   if(digitsOnly.length>=6 && lettersOnly.length<=3)return 'partnumber';
@@ -92,11 +94,21 @@ async function fetchGsfFilters(v){
   }));
   return got[0].concat(got[1],got[2]);
 }
+function plainNumber(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function titleHasNumber(title,num){var n=plainNumber(num);return n.length>3&&plainNumber(title).indexOf(n)!==-1;}
+async function fetchGsfNumber(part){
+  var n=plainNumber(part),seen={};
+  var d=await (await fetch(FEEDS_URL+'/api/gsf-test?mpn='+encodeURIComponent(n))).json();
+  return (d.products||[]).filter(function(g){if(!(g.price>=1)||seen[g.mpn])return false;seen[g.mpn]=1;return true;}).map(function(g){
+    return {title:g.name.replace(/\s*\|\s*GSF Car Parts\s*$/i,'')+(titleHasNumber(g.name,n)?'':' - '+g.matched),price:Number(g.price).toFixed(2),totalPrice:Number(g.price).toFixed(2),url:g.deep_link,seller:'',supplier:GSF_NAME,isUsed:false,isFeed:true,isGsf:true,isNumber:true,gsfNo:g.matched,image:g.image_url||'',inStock:g.in_stock==1};
+  }).sort(function(x,y){return (y.inStock-x.inStock)||(x.price-y.price);}).slice(0,6);
+}
 async function fetchGsf(part,v,mainItems){
   try{
     if(isServiceKit(part))return await fetchGsfFilters(v);
     if(isOilPart(part))return await fetchGsfOil(part);
-    if(detectSearchType(part)==='partnumber'||isUniversalPart(part))return [];
+    if(detectSearchType(part)==='partnumber')return await fetchGsfNumber(part);
+    if(isUniversalPart(part))return [];
     var want=gsfWanted(mainItems,part,v),nums=Object.keys(want).slice(0,250),out=[];
     var packs=[];for(var i=0;i<nums.length;i+=25)packs.push(nums.slice(i,i+25));
     (await Promise.all(packs.map(function(p){return fetch(FEEDS_URL+'/api/gsf-test?mpn='+encodeURIComponent(p.join(','))).then(function(r){return r.json();}).catch(function(){return {};});}))).forEach(function(d){out=out.concat(d.products||[]);});
@@ -331,7 +343,7 @@ function fitOf(title,part,v,ebayFit){
   var yr0=parseInt(v&&v.year,10),ys0=titleYears(title);
   if(yr0&&ys0.length&&!ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1];}))return {level:'wrong'};
   if(ebayFit==='exact')return {level:'match',years:eng!=='unknown',text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(eng==='unknown'?'. Check your engine size':'')};
-  if(detectSearchType(part)==='partnumber')return {level:'check',text:'Check this number matches your old part'};
+  if(detectSearchType(part)==='partnumber')return titleHasNumber(title,part)?{level:'match',years:false,text:'Title shows part number '+part}:{level:'check',text:'Title doesn\'t show this number. Check it\'s the same part'};
   if(isOilPart(part))return {level:'check',text:'Check your handbook for the right oil spec'};
   if(isUniversalPart(part))return {level:'check',text:'Check the size or spec for your car'};
   var t=normT(title),names=modelNames(v),year=parseInt(v&&v.year,10);
@@ -355,41 +367,140 @@ function openPic(img){
   var p=document.createElement('p');p.textContent='Compare the shape, the pipes and the part number with your old part. Photos can be stock pictures. Tap to close.';
   d.appendChild(big);d.appendChild(p);d.onclick=function(){d.remove();};document.body.appendChild(d);
 }
+var AFF = { amazon: 'comparemycarp-21', ebay: '5339148906', awin: '2851027' };
+var LOGOS = {
+  'GSF Car Parts': '<img alt="GSF Car Parts" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQBAMAAAB8P++eAAAAElBMVEX7/v377+/mQ0nsGyPvGCTmGSQyW669AAAEyUlEQVR42u2WTW8byRGGn2oO1mIcc7pIAZaUrDScFZA9WRK598RGfvYmQu6SRSNAsIDXHEp7ULwx2TX2QaNNyMphSH0kPuSYg+cy3dVvVXVXvVXdMuZ/+wJfgF+AnwEGNBShVEW10L4AYagqpQAg9CnIAMRXV8U5jFezHOhHzuedY4PSIgA+Q8YgXnLuBjJ4YZICX18Y6Hh6MFn77fRai4HzlAD8oqyLy/2LCjAbXVQtTg6LWWcPQv7V3wyAhn9+e8m0XW86K1sDtWlPrRdrCWnuvf3Ujn1+f+ZIAPysupMs/hLutTZCFyMAkh7Eax79M1GMhGF/+NvWhAKwOjdAFXB7AM1ALgBkSEwGGCB6/GcDv1M3Mlbt0rAUfsQg5cCoVmt1sj8ATMlmB0sAHSfbP3xrG4fxeDNMkCRaiLiB9Be5Bz/Z7OjNNFNVBajNA5D51QdAjq2OICWwMJgfpZNazwBiTKtySrDoQHRzdX4ajb4ZA55e5zNLLSPQsopkwQE65oKpGUI08IpRFd8B/zoDBjlZXhsQ+3Xv+4cR9spe1Zv0yMDIKN4CTMPFJj8SrfV+cq9GSzNwWd1bUwzwqvO5mskfyA41/gd7JBJsBiDyoMrSGpkeWXTiOsF36h6/0/iIFBI3e1zmiQ1hYp90+I41KfoROF6RkX9olYYzYAHQS4lvfE2KzhhIic5vbn73AzS/7FB29aBqoLm+ttGT5z+0vp72mua6gQASwRcqlyYXbQSTcXm3ZfPUHqaYAaRJjPFZugtw/pmWMlDAP7x+Nj21DaXf5JP/BvoxQEqnbRNo1U4TEB/WjIZ1ctduW/ak9fhxCjv6QKCD+CDMj12vTu4l0n9kB4htfoKlj+GnVxukHB75cDPZbn9FoaEgOKtp/qllAaJHVnT67aT/+wggdWBlZDFJxL47F5Kio1kuiwFCUhnMRCHmNUla4rqRxsuJ0jmellOTXrGcKGPrhVJYzRTNjQyKujwvpzoGKJEhcDmGRR/AQ7mcHAS1zKgOzuxPL6/e1cOFoaPlKTKwH7M4NTSBOChkQ9OzCk7H/0ivFgkLLxLwdQrFW8McxJHVjMwhSfQUjTdITDWoW26BKCR18bqYzcTDVZyblsq55CCv4hLZVp+IR+Rl3CaLcjJs75lcBvFA3PJ5fleUHpmAMQfxyXjhhFUF3r8aI9HwczrwIYmJA1U9AM2r12G2NrFQPIrDoo54ssiAOSnxAgaaV3FIEMSlfva9tT1ee4j2o80xsEODd5n66xkZEOfLeYKEAYWzfXzGAiG6FbCaHSBOQD7FRapUVCOi6Q1QuahiEufPAE8cQYDVKCaNcXsEfhIdkFr/+DIK4n9leZLXGqCzS/MJ/fVRPfo7Xd012bmN4k+/2qq7vyokbHWfNvr0OY2MAYned0slbigJNFlEclM3aO+fDMDd6kiYtkWYClsR3YaX+4s+kqeKuL4Lo4loAlWKahFCPxgfSyIy1Z70S2ro7EHYkdv9Ci+vu1tbIjfcXNNA4z/vyM3tTdN0d3Pr7IHUu9G6W43qdfe2fi5uFEbzS6NPmvpJfN/c1InOHpBf2xPbS9zsvN+6se7HA7ltKHu2dfvx4H3Yzc1B1o/hEqa6abES79uy5K1Qvrya/0+B/wZtcT8pPfB/lAAAAABJRU5ErkJggg=="/>',
+  'eBay': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><text x="0" y="28" font-family="Arial,sans-serif" font-weight="900" font-size="26" font-style="italic"><tspan fill="#E53238">e</tspan><tspan fill="#0064D2">b</tspan><tspan fill="#F5AF02">a</tspan><tspan fill="#86B817">y</tspan></text></svg>',
+  'Amazon': '<svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg"><text x="0" y="24" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#232F3E">amazon</text><path d="M5,30 Q40,38 80,30" stroke="#FF9900" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+  'Demon Tweeks': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="8" width="100" height="24" rx="3" fill="#000"/><text x="6" y="20" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#E30613">DEMON</text><text x="6" y="30" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#fff">TWEEKS</text></svg>',
+  'Norfolk Prestige Car Parts UK': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><path d="M5 24 Q15 14 30 14 L55 14 Q65 14 70 22 L70 24 Z" fill="#C8102E"/><text x="3" y="34" font-family="Times,serif" font-style="italic" font-weight="700" font-size="8" fill="#C8102E">Norfolk Prestige</text></svg>',
+  'The Green Spark Plug Company': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="20" r="11" fill="#1a7a3a"/><text x="9" y="25" font-family="Arial,sans-serif" font-weight="900" font-size="12" fill="#fff">GS</text><text x="30" y="17" font-family="Arial,sans-serif" font-weight="800" font-size="8" fill="#1a7a3a">GREEN SPARK</text><text x="30" y="28" font-family="Arial,sans-serif" font-weight="800" font-size="8" fill="#1a1a1a">PLUG CO.</text></svg>',
+  'Japspeed UK': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="8" width="100" height="24" rx="3" fill="#1a1a1a"/><text x="6" y="26" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#E30613">JAP</text><text x="38" y="26" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#fff">SPEED</text></svg>',
+  '4x4 Predator': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="8" width="100" height="24" rx="3" fill="#3a4a1a"/><text x="5" y="26" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#FFD100">4x4 PREDATOR</text></svg>',
+  'Tyres UK': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="20" r="11" fill="#1a1a1a"/><circle cx="14" cy="20" r="5" fill="none" stroke="#FFD100" stroke-width="2"/><text x="30" y="25" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#1a1a1a">TYRES UK</text></svg>',
+  'mytyres.co.uk': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="20" r="11" fill="#1a1a1a"/><circle cx="14" cy="20" r="5" fill="none" stroke="#FFD100" stroke-width="2"/><text x="30" y="17" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#1a1a1a">my</text><text x="30" y="28" font-family="Arial,sans-serif" font-weight="900" font-size="8" fill="#E30613">tyres</text></svg>',
+  'My Motor World': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="20" r="11" fill="#E30613"/><text x="7" y="24" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#fff">MW</text><text x="30" y="17" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#1a1a1a">MOTOR</text><text x="30" y="29" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#1a1a1a">WORLD</text></svg>'
+};
+// === ALL_SUPS: ONLY your 11 approved affiliate partners ===
+var ALL_SUPS = [
+  // LIVE: eBay (via cmcp-ebay Worker)
+  {n:'eBay', live:true, type:'marketplace'},
+  // LIVE: Awin product-feed partners — appear automatically when feed has matching products
+  {n:'GSF Car Parts', feedOnly:true, type:'feed'},
+  {n:'The Green Spark Plug Company', feedOnly:true, type:'feed'},
+  {n:'Tyres UK', feedOnly:true, type:'feed'},
+  {n:'Japspeed UK', feedOnly:true, type:'feed'},
+  {n:'4x4 Predator', feedOnly:true, type:'feed'},
+  // SEARCH-LINK affiliate partners (Awin/Amazon)
+  {n:'Amazon', type:'marketplace', url:function(p,v){return 'https://www.amazon.co.uk/s?k='+encodeURIComponent(p+' '+v)+'&tag='+AFF.amazon;}},
+  {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p);}},
+  {n:'Norfolk Prestige Car Parts UK', type:'retailer', prestige:true, url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=63604&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.norfolkprestigecarparts.co.uk/search?q='+encodeURIComponent(p));}},
+  {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.co.uk/search?q='+encodeURIComponent(p));}},
+  {n:'mytyres.co.uk', type:'specialty', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=4118&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mytyres.co.uk/cgi-bin/rshop.pl?fns=search&w='+encodeURIComponent(p));}}
+];
+var ALL_SUPS = [
+  // LIVE: eBay (via cmcp-ebay Worker)
+  {n:'eBay', live:true, type:'marketplace'},
+  // LIVE: Awin product-feed partners — appear automatically when feed has matching products
+  {n:'GSF Car Parts', feedOnly:true, type:'feed'},
+  {n:'The Green Spark Plug Company', feedOnly:true, type:'feed'},
+  {n:'Tyres UK', feedOnly:true, type:'feed'},
+  {n:'Japspeed UK', feedOnly:true, type:'feed'},
+  {n:'4x4 Predator', feedOnly:true, type:'feed'},
+  // SEARCH-LINK affiliate partners (Awin/Amazon)
+  {n:'Amazon', type:'marketplace', url:function(p,v){return 'https://www.amazon.co.uk/s?k='+encodeURIComponent(p+' '+v)+'&tag='+AFF.amazon;}},
+  {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p);}},
+  {n:'Norfolk Prestige Car Parts UK', type:'retailer', prestige:true, url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=63604&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.norfolkprestigecarparts.co.uk/search?q='+encodeURIComponent(p));}},
+  {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.co.uk/search?q='+encodeURIComponent(p));}},
+  {n:'mytyres.co.uk', type:'specialty', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=4118&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mytyres.co.uk/cgi-bin/rshop.pl?fns=search&w='+encodeURIComponent(p));}}
+];
+var PRESTIGE_MAKES=['Bentley','Ferrari','Lamborghini','Rolls-Royce','Rolls Royce','Maserati','Aston Martin','McLaren','Porsche','Range Rover','Land Rover','Jaguar','Lotus','Lexus','Tesla','Audi','BMW','Mercedes','Mercedes-Benz'];
+function isPrestigeMake(makeName){
+  if(!makeName)return false;
+  var m=makeName.toString().toLowerCase();
+  for(var i=0;i<PRESTIGE_MAKES.length;i++){
+    if(m.indexOf(PRESTIGE_MAKES[i].toLowerCase())!==-1)return true;
+  }
+  return false;
+}
+function shopGroups(cards){
+  var out=[],by={};
+  cards.forEach(function(r){
+    var n=r.sup.n,g=by[n];
+    if(!g){g=by[n]={n:n,first:[],more:[],live:r.isLive};out.push(g);}
+    (g.first.length&&!(r.kitPart&&g.first[0].kitPart)?g.more:g.first).push(r);
+  });
+  return out;
+}
+function shopBar(groups){
+  if(groups.length<2)return '';
+  var priced=groups.filter(function(g){return g.live;}).length,links=groups.length-priced;
+  var t=priced?priced+' shop'+(priced===1?'':'s')+' with prices'+(links?', '+links+' more to check':''):links+' shops to check';
+  return '<div class="shopbar"><div class="shopbar-t">'+t+'</div><div class="shopbar-g">'+groups.map(function(g,i){
+    var r=g.first[0],logo='<span class="shopt-l">'+(LOGOS[g.n]||esc(g.n))+'</span>';
+    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+(r.kitPart?'<i>Filters from £'+Math.min.apply(null,g.first.map(function(x){return Number(x.totalPrice||x.price);})).toFixed(2)+'</i>':'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>')+'</button>';
+    return '<a class="shopt" href="'+esc(r.url)+'" target="_blank" rel="sponsored noopener" aria-label="Check price at '+esc(g.n)+'" onclick="trackClick(\''+esc(g.n.replace(/[\'\\]/g,''))+'\',\''+esc(r.part.replace(/[\'\\]/g,''))+'\',0)">'+logo+'<i>Check price →</i></a>';
+  }).join('')+'</div></div>';
+}
+function toggleMore(btn,id){
+  var m=document.getElementById(id),open=m.hidden;
+  m.hidden=!open;btn.setAttribute('aria-expanded',open);
+  btn.textContent=open?btn.getAttribute('data-less'):btn.getAttribute('data-more');
+}
+// Used by the Parts by Car pages (tools/build_cars.py copies it from here)
 function gsfNearTop(top,gsf){return Number(top)>0&&Number(gsf)<Number(top)*3;}
 
-var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('button')),part='',run=0;
+var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
 function note(t){out.innerHTML='<p class="note">'+t+'</p>';}
+function goTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
+function trackClick(s,p){try{fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(s)+'&part='+encodeURIComponent(p)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true});}catch(x){}}
+window.goTo=goTo;window.trackClick=trackClick;window.toggleMore=toggleMore;
 async function go(){
   if(!part)return;
-  if(!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
-  var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=v.year+' '+make+' '+model;
-  note('Checking live prices for your '+esc(name)+'…');
+  var byNumber=detectSearchType(part)==='partnumber';
+  if(!byNumber&&!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
+  var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=(v.year+' '+make+' '+model).trim();
+  if(byNumber)v={make:'',model:'',year:'',raw:{}};
+  note(byNumber?'Looking up part number '+esc(part)+'…':'Checking live prices for your '+esc(name)+'…');
   try{
-    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(name)+'&type=name'+(isUniversalPart(part)?'':'&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
+    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(byNumber?'':name)+'&type='+(byNumber?'partnumber':'name')+(byNumber||isUniversalPart(part)?'':'&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
     if(!r.ok)throw 0;
     var d=await r.json();if(me!==run)return;
-    var rows=(d.items||[]).filter(function(x){if(x.isUsed||x.fit!=='exact'||!isRelevantResult(x.title,part))return false;x._f=fitOf(x.title,part,v,x.fit);return x._f.level==='match'&&/^https:\/\/www\.ebay\./.test(x.url);});
+    var rows=(d.items||[]).filter(function(x){if(byNumber)return !x.isUsed&&titleHasNumber(x.title,part)&&/^https:\/\/www\.ebay\./.test(x.url);if(x.isUsed||x.fit!=='exact'||!isRelevantResult(x.title,part))return false;x._f=fitOf(x.title,part,v,x.fit);return x._f.level==='match'&&/^https:\/\/www\.ebay\./.test(x.url);});
     rows.sort(function(a,b){return a.totalPrice-b.totalPrice;});
     // GSF: same maker and part number as an eBay listing for this car (rules shared with index.html)
     var gsf=await fetchGsf(part,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})));if(me!==run)return;
     if(gsf.length){
       rows=rows.concat(gsf).sort(function(a,b){return a.totalPrice-b.totalPrice;});
-      var gi=rows.findIndex(function(x){return x.isGsf;});
-      if(gi>1&&gsfNearTop(rows[0].totalPrice,rows[gi].totalPrice))rows.splice(1,0,rows.splice(gi,1)[0]);
     }
-    if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>.');return;}
-    var h='<h2>'+esc(part)+' for a '+esc(name)+'</h2>';
+    var cards=rows.map(function(x){return {sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,row:x};});
+    ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty')return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
+    var groups=shopGroups(cards),bar=shopBar(groups);
+    if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
+    if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
+    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+bar;
+    if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
-    rows.forEach(function(x){
-      if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name)+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return;}
-      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ eBay lists this for your '+esc(name)+'</div><div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';});
+    function rowHtml(c){
+      var x=c.row,h='';
+      if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'GSF lists this under part number '+esc(x.gsfNo):'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return h;}
+      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'Title shows part number '+esc(part):'eBay lists this for your '+esc(name))+'</div><div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
+      return h;
+    }
+    groups.forEach(function(g,i){
+      if(!g.live)return;
+      h+='<div id="shop'+i+'">'+g.first.map(rowHtml).join('');
+      if(g.more.length){var m='See '+g.more.length+' more from '+g.n;h+='<button type="button" class="morebtn" aria-expanded="false" data-more="'+esc(m)+' ▾" data-less="Hide extra '+esc(g.n)+' results ▴" onclick="toggleMore(this,\'more'+i+'\')">'+esc(m)+' ▾</button><div id="more'+i+'" hidden>'+g.more.map(rowHtml).join('')+'</div>';}
+      h+='</div>';
+    });
     out.innerHTML=h;
   }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
 }
 btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
 yr.addEventListener('change',go);
+pf.addEventListener('submit',function(e){e.preventDefault();var q=pq.value.trim();if(!q){pq.focus();return;}btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});part=q;pq.blur();go();if(yr.value||detectSearchType(q)==='partnumber')goTo('out');});
 out.addEventListener('click',function(e){
   if(e.target.tagName==='IMG'&&!e.target.classList.contains('glogo'))openPic(e.target);
   if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}
