@@ -139,8 +139,9 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .shopbar-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;}
 .shopt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:8px 4px;background:#fff;border:1.5px solid #CFDCF5;border-radius:10px;cursor:pointer;text-decoration:none;font-family:'Nunito',sans-serif;color:var(--dk);min-width:0;}
 .shopt:hover,.shopt:focus-visible{border-color:var(--bl);}
-.shopt-l{display:flex;align-items:center;justify-content:center;height:30px;max-width:100%;overflow:hidden;}
-.shopt-l svg,.shopt-l img{max-width:84px;max-height:30px;}
+.shopt-l{display:flex;align-items:center;justify-content:center;width:84px;max-width:100%;height:30px;overflow:hidden;}
+.shopt-l svg{display:block;width:84px;max-width:100%;height:30px;}
+.shopt-l img{display:block;max-width:84px;max-height:30px;}
 .shopt b{font-weight:900;font-size:1.05rem;line-height:1;}
 .shopt i{font-style:normal;font-weight:800;font-size:.74rem;color:var(--bl);line-height:1;}
 .morebtn{display:block;width:100%;min-height:44px;padding:10px;background:#EEF4FF;border:0;border-bottom:1px solid #E0E8F8;color:var(--bl);font-family:'Nunito',sans-serif;font-weight:800;font-size:.86rem;cursor:pointer;}
@@ -1275,7 +1276,7 @@ function shopBar(groups){
   var t=priced?priced+' shop'+(priced===1?'':'s')+' with prices'+(links?', '+links+' more to check':''):links+' shops to check';
   return '<div class="shopbar"><div class="shopbar-t">'+t+'</div><div class="shopbar-g">'+groups.map(function(g,i){
     var r=g.first[0],logo='<span class="shopt-l">'+(LOGOS[g.n]||esc(g.n))+'</span>';
-    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b></button>';
+    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+(r.kitPart?'<i>Filters from £'+Math.min.apply(null,g.first.map(function(x){return Number(x.totalPrice||x.price);})).toFixed(2)+'</i>':'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>')+'</button>';
     return '<a class="shopt" href="'+esc(r.url)+'" target="_blank" rel="sponsored noopener" aria-label="Check price at '+esc(g.n)+'" onclick="trackClick(\''+esc(g.n.replace(/[\'\\]/g,''))+'\',\''+esc(r.part.replace(/[\'\\]/g,''))+'\',0)">'+logo+'<i>Check price →</i></a>';
   }).join('')+'</div></div>';
 }
