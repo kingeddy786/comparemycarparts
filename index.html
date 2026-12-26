@@ -134,7 +134,17 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .ctbl-head > div{font-family:'Nunito',sans-serif;font-weight:800;font-size:.6rem;color:rgba(255,255,255,.95);text-transform:uppercase;letter-spacing:.4px;text-align:center;padding:2px;line-height:1.1;}
 .ctbl-head > div:nth-child(2){text-align:left;padding-left:6px;}
 .crow{display:grid;grid-template-columns:90px 1fr 62px 62px 60px 56px 70px;padding:6px 4px;border-bottom:1px solid #EEF2FA;align-items:center;min-height:56px;}
-.crow:last-child{border-bottom:none;}
+.shopbar{padding:12px 10px;background:#F4F7FF;border-bottom:1px solid #E0E8F8;}
+.shopbar-t{font-family:'Nunito',sans-serif;font-weight:800;font-size:.86rem;color:var(--dk);margin-bottom:8px;text-align:left;}
+.shopbar-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;}
+.shopt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:8px 4px;background:#fff;border:1.5px solid #CFDCF5;border-radius:10px;cursor:pointer;text-decoration:none;font-family:'Nunito',sans-serif;color:var(--dk);min-width:0;}
+.shopt:hover,.shopt:focus-visible{border-color:var(--bl);}
+.shopt-l{display:flex;align-items:center;justify-content:center;height:30px;max-width:100%;overflow:hidden;}
+.shopt-l svg,.shopt-l img{max-width:84px;max-height:30px;}
+.shopt b{font-weight:900;font-size:1.05rem;line-height:1;}
+.shopt i{font-style:normal;font-weight:800;font-size:.74rem;color:var(--bl);line-height:1;}
+.morebtn{display:block;width:100%;min-height:44px;padding:10px;background:#EEF4FF;border:0;border-bottom:1px solid #E0E8F8;color:var(--bl);font-family:'Nunito',sans-serif;font-weight:800;font-size:.86rem;cursor:pointer;}
+.crow:last-child{border-bottom:1px solid #EEF2FA;}
 .crow:hover{background:#F8FBFF;}
 .crow.best{background:linear-gradient(90deg,#F0FFF7,#fff);border-left:3px solid var(--gr);}
 .crow > div{padding:1px 3px;text-align:center;}
@@ -1249,6 +1259,32 @@ function isPrestigeMake(makeName){
   }
   return false;
 }
+// One result from each shop first (its cheapest listing that matches the car), the rest behind a button
+function shopGroups(cards){
+  var out=[],by={};
+  cards.forEach(function(r){
+    var n=r.sup.n,g=by[n];
+    if(!g){g=by[n]={n:n,first:[],more:[],live:r.isLive};out.push(g);}
+    (g.first.length&&!(r.kitPart&&g.first[0].kitPart)?g.more:g.first).push(r);
+  });
+  return out;
+}
+function shopBar(groups){
+  if(groups.length<2)return '';
+  var priced=groups.filter(function(g){return g.live;}).length,links=groups.length-priced;
+  var t=priced?priced+' shop'+(priced===1?'':'s')+' with prices'+(links?', '+links+' more to check':''):links+' shops to check';
+  return '<div class="shopbar"><div class="shopbar-t">'+t+'</div><div class="shopbar-g">'+groups.map(function(g,i){
+    var r=g.first[0],logo='<span class="shopt-l">'+(LOGOS[g.n]||esc(g.n))+'</span>';
+    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b></button>';
+    return '<a class="shopt" href="'+esc(r.url)+'" target="_blank" rel="sponsored noopener" aria-label="Check price at '+esc(g.n)+'" onclick="trackClick(\''+esc(g.n.replace(/[\'\\]/g,''))+'\',\''+esc(r.part.replace(/[\'\\]/g,''))+'\',0)">'+logo+'<i>Check price →</i></a>';
+  }).join('')+'</div></div>';
+}
+function toggleMore(btn,id){
+  var m=document.getElementById(id),open=m.hidden;
+  m.hidden=!open;btn.setAttribute('aria-expanded',open);
+  btn.textContent=open?btn.getAttribute('data-less'):btn.getAttribute('data-more');
+}
+// Used by the Parts by Car pages (tools/build_cars.py copies it from here)
 function gsfNearTop(top,gsf){return Number(top)>0&&Number(gsf)<Number(top)*3;}
 // The reg lookup puts the gearbox in the model name on many cars ("CX-5 Sport Edition Auto")
 // Never sold with a clutch pedal. Other hybrids can be manual, so only the Prius and fully electric cars count.
@@ -1285,9 +1321,6 @@ function renderResults(part,v){
     allCards=allCards.filter(function(r){return !r.kitPart;});
     allCards.splice.apply(allCards,[Math.min(1,allCards.length),0].concat(singles));
   }
-  // keep the cheapest GSF price in view, straight after the top result, unless it costs three times as much or more
-  var gi=allCards.findIndex(function(r){return r.isGsf;});
-  if(gi>1&&!singles.length&&gsfNearTop(allCards[0].totalPrice,allCards[gi].totalPrice))allCards.splice(1,0,allCards.splice(gi,1)[0]);
   if(currentFilter!=='used'){
     var isPrestige=v && isPrestigeMake(v.name);
     var supsToShow=ALL_SUPS.slice();
@@ -1319,7 +1352,16 @@ function renderResults(part,v){
   if(isSafetyPart(part))html+='<div class="fitnote"><strong>Safety part.</strong> Check the part number'+(/brake/i.test(part)?' and brake type (cars of the same model can have different brakes)':'')+' with the seller or a garage before you buy.</div>';
   if(!liveRows.length&&currentFilter!=='today')html+='<div class="fitnote">We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
-  allCards.forEach(function(r){html+=makeRow(r);});
+  var groups=shopGroups(allCards);
+  html=shopBar(groups)+html;
+  groups.forEach(function(g,i){
+    html+='<div id="shop'+i+'">'+g.first.map(makeRow).join('');
+    if(g.more.length){
+      var more='See '+g.more.length+' more from '+g.n;
+      html+='<button type="button" class="morebtn" aria-expanded="false" data-more="'+esc(more)+' ▾" data-less="Hide extra '+esc(g.n)+' results ▴" onclick="toggleMore(this,\'more'+i+'\')">'+esc(more)+' ▾</button><div id="more'+i+'" hidden>'+g.more.map(makeRow).join('')+'</div>';
+    }
+    html+='</div>';
+  });
   list.innerHTML=html;
 }
 function filterResults(type,btn){
