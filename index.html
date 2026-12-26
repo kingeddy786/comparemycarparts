@@ -1178,7 +1178,7 @@ function showResults(v,part,data){
     if(r._fit.level==='wrong'){hiddenCount++;return false;}
     // partner shop parts that don't name this car (carburettor kits, motorbike filters) are not worth showing
     if(r.isFeed&&!r.isGsf&&r._fit.level==='check'&&!isUniversalPart(part)&&!isOilPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
-    if(r._fit.level==='check'&&isClutchPart(part)&&isAutomatic(v)){hiddenCount++;return false;}
+    if(!r.isGsf&&isClutchPart(part)&&isAutomatic(v)&&!titleNamesModel(r.title||'',v)){hiddenCount++;return false;}
     if(r._fit.level==='check'&&isSafetyPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     return true;
   });
