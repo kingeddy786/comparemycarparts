@@ -1,6 +1,8 @@
 // Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.
 (function(){
 var WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';
+var FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';
+var GSF_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQBAMAAAB8P++eAAAAElBMVEX7/v377+/mQ0nsGyPvGCTmGSQyW669AAAEyUlEQVR42u2WTW8byRGGn2oO1mIcc7pIAZaUrDScFZA9WRK598RGfvYmQu6SRSNAsIDXHEp7ULwx2TX2QaNNyMphSH0kPuSYg+cy3dVvVXVXvVXdMuZ/+wJfgF+AnwEGNBShVEW10L4AYagqpQAg9CnIAMRXV8U5jFezHOhHzuedY4PSIgA+Q8YgXnLuBjJ4YZICX18Y6Hh6MFn77fRai4HzlAD8oqyLy/2LCjAbXVQtTg6LWWcPQv7V3wyAhn9+e8m0XW86K1sDtWlPrRdrCWnuvf3Ujn1+f+ZIAPysupMs/hLutTZCFyMAkh7Eax79M1GMhGF/+NvWhAKwOjdAFXB7AM1ALgBkSEwGGCB6/GcDv1M3Mlbt0rAUfsQg5cCoVmt1sj8ATMlmB0sAHSfbP3xrG4fxeDNMkCRaiLiB9Be5Bz/Z7OjNNFNVBajNA5D51QdAjq2OICWwMJgfpZNazwBiTKtySrDoQHRzdX4ajb4ZA55e5zNLLSPQsopkwQE65oKpGUI08IpRFd8B/zoDBjlZXhsQ+3Xv+4cR9spe1Zv0yMDIKN4CTMPFJj8SrfV+cq9GSzNwWd1bUwzwqvO5mskfyA41/gd7JBJsBiDyoMrSGpkeWXTiOsF36h6/0/iIFBI3e1zmiQ1hYp90+I41KfoROF6RkX9olYYzYAHQS4lvfE2KzhhIic5vbn73AzS/7FB29aBqoLm+ttGT5z+0vp72mua6gQASwRcqlyYXbQSTcXm3ZfPUHqaYAaRJjPFZugtw/pmWMlDAP7x+Nj21DaXf5JP/BvoxQEqnbRNo1U4TEB/WjIZ1ctduW/ak9fhxCjv6QKCD+CDMj12vTu4l0n9kB4htfoKlj+GnVxukHB75cDPZbn9FoaEgOKtp/qllAaJHVnT67aT/+wggdWBlZDFJxL47F5Kio1kuiwFCUhnMRCHmNUla4rqRxsuJ0jmellOTXrGcKGPrhVJYzRTNjQyKujwvpzoGKJEhcDmGRR/AQ7mcHAS1zKgOzuxPL6/e1cOFoaPlKTKwH7M4NTSBOChkQ9OzCk7H/0ivFgkLLxLwdQrFW8McxJHVjMwhSfQUjTdITDWoW26BKCR18bqYzcTDVZyblsq55CCv4hLZVp+IR+Rl3CaLcjJs75lcBvFA3PJ5fleUHpmAMQfxyXjhhFUF3r8aI9HwczrwIYmJA1U9AM2r12G2NrFQPIrDoo54ssiAOSnxAgaaV3FIEMSlfva9tT1ee4j2o80xsEODd5n66xkZEOfLeYKEAYWzfXzGAiG6FbCaHSBOQD7FRapUVCOi6Q1QuahiEufPAE8cQYDVKCaNcXsEfhIdkFr/+DIK4n9leZLXGqCzS/MJ/fVRPfo7Xd012bmN4k+/2qq7vyokbHWfNvr0OY2MAYned0slbigJNFlEclM3aO+fDMDd6kiYtkWYClsR3YaX+4s+kqeKuL4Lo4loAlWKahFCPxgfSyIy1Z70S2ro7EHYkdv9Ci+vu1tbIjfcXNNA4z/vyM3tTdN0d3Pr7IHUu9G6W43qdfe2fi5uFEbzS6NPmvpJfN/c1InOHpBf2xPbS9zsvN+6se7HA7ltKHu2dfvx4H3Yzc1B1o/hEqa6abES79uy5K1Qvrya/0+B/wZtcT8pPfB/lAAAAABJRU5ErkJggg==';
 function detectSearchType(input){
   if(!input)return 'name';
   var trimmed=input.trim();
@@ -277,6 +279,7 @@ function openPic(img){
   var p=document.createElement('p');p.textContent='Compare the shape, the pipes and the part number with your old part. Photos can be stock pictures. Tap to close.';
   d.appendChild(big);d.appendChild(p);d.onclick=function(){d.remove();};document.body.appendChild(d);
 }
+function gsfNearTop(top,gsf){return Number(top)>0&&Number(gsf)<Number(top)*3;}
 
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('button')),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
@@ -287,24 +290,33 @@ async function go(){
   var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=v.year+' '+make+' '+model;
   note('Checking live prices for your '+esc(name)+'…');
   try{
-    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(name)+'&type=name');
+    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(name)+'&type=name'+(isUniversalPart(part)?'':'&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
     if(!r.ok)throw 0;
     var d=await r.json();if(me!==run)return;
     var rows=(d.items||[]).filter(function(x){if(x.isUsed||x.fit!=='exact'||!isRelevantResult(x.title,part))return false;x._f=fitOf(x.title,part,v,x.fit);return x._f.level==='match'&&/^https:\/\/www\.ebay\./.test(x.url);});
     rows.sort(function(a,b){return a.totalPrice-b.totalPrice;});
+    // GSF: same maker and part number as an eBay listing for this car (rules shared with index.html)
+    var gsf=await fetchGsf(part,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})));if(me!==run)return;
+    if(gsf.length){
+      rows=rows.concat(gsf).sort(function(a,b){return a.totalPrice-b.totalPrice;});
+      var gi=rows.findIndex(function(x){return x.isGsf;});
+      if(gi>1&&gsfNearTop(rows[0].totalPrice,rows[gi].totalPrice))rows.splice(1,0,rows.splice(gi,1)[0]);
+    }
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>.');return;}
     var h='<h2>'+esc(part)+' for a '+esc(name)+'</h2>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
-    rows.forEach(function(x){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ eBay lists this for your '+esc(name)+'</div><div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';});
+    rows.forEach(function(x){
+      if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name)+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return;}
+      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ eBay lists this for your '+esc(name)+'</div><div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';});
     out.innerHTML=h;
   }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
 }
 btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
 yr.addEventListener('change',go);
 out.addEventListener('click',function(e){
-  if(e.target.tagName==='IMG')openPic(e.target);
-  if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier=eBay&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}
+  if(e.target.tagName==='IMG'&&!e.target.classList.contains('glogo'))openPic(e.target);
+  if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}
 });
 window._cars={fitOf:fitOf};
 })();
