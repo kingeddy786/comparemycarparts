@@ -134,6 +134,13 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .ctbl-head > div{font-family:'Nunito',sans-serif;font-weight:800;font-size:.6rem;color:rgba(255,255,255,.95);text-transform:uppercase;letter-spacing:.4px;text-align:center;padding:2px;line-height:1.1;}
 .ctbl-head > div:nth-child(2){text-align:left;padding-left:6px;}
 .crow{display:grid;grid-template-columns:90px 1fr 62px 62px 60px 56px 70px;padding:6px 4px;border-bottom:1px solid #EEF2FA;align-items:center;min-height:56px;}
+.popcars{margin-top:18px;text-align:center;}
+.popcars-t{font-family:'Nunito',sans-serif;font-weight:800;font-size:1rem;color:#fff;margin-bottom:10px;}
+.popcars-g{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}
+.popcars a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;background:#fff;color:var(--bl);border-radius:22px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.92rem;text-decoration:none;}
+.popcars a.all{background:var(--ye);color:var(--dk);}
+.popcars a:hover{background:#E6F0FF;}.popcars a.all:hover{background:var(--yd);}
+.popcars a:focus-visible{outline:3px solid var(--ye);outline-offset:2px;}
 .shopbar{padding:12px 10px;background:#F4F7FF;border-bottom:1px solid #E0E8F8;}
 .shopbar-t{font-family:'Nunito',sans-serif;font-weight:800;font-size:.86rem;color:var(--dk);margin-bottom:8px;text-align:left;}
 .shopbar-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;}
@@ -392,10 +399,22 @@ footer nav{background:transparent !important;position:static !important;box-shad
         </div>
       </div>
     </div>
+    <nav class="popcars" aria-label="Popular cars">
+      <div class="popcars-t">Don't know your reg? Pick your car</div>
+      <div class="popcars-g">
+        <a href="/cars/ford-fiesta/">Ford Fiesta</a>
+        <a href="/cars/vauxhall-corsa/">Vauxhall Corsa</a>
+        <a href="/cars/ford-focus/">Ford Focus</a>
+        <a href="/cars/volkswagen-golf/">VW Golf</a>
+        <a href="/cars/nissan-qashqai/">Nissan Qashqai</a>
+        <a href="/cars/vauxhall-astra/">Vauxhall Astra</a>
+        <a href="/cars/bmw-3-series/">BMW 3 Series</a>
+        <a class="all" href="/cars/">All cars →</a>
+      </div>
+    </nav>
     <div class="cats">
       <div class="cats-lbl">Or browse by category</div>
       <div class="cats-grid" id="catGrid"></div>
-      <p style="text-align:center;margin-top:14px;"><a href="/cars/" style="color:#fff;font-weight:800;">Don't know your reg? Browse parts by car →</a></p>
     </div>
   </div>
 </section>
