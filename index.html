@@ -595,6 +595,17 @@ var SUP_INFO = {
 function titleCase(s){return s?s.replace(/\w\S*/g,function(t){return t.charAt(0).toUpperCase()+t.substr(1).toLowerCase();}):s;}
 function goTo(id){var el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
 function closeMob(){var h=document.getElementById('hbtn');if(h)h.classList.remove('open');var m=document.getElementById('mmenu');if(m)m.classList.remove('open');}
+// Car names the way the makers write them: BMW X5 xDrive30d, Mazda CX-5, Mercedes-Benz
+var CAR_CAPS=/^(BMW|MG|DS|BYD|SEAT|GWM|KGM|LDV|LEVC|GTI|GTD|GTE|GT|GTS|ST|RS|TT|TTS|TDI|TSI|TFSI|FSI|TDCI|CDTI|CDI|AMG|SE|SEL|VXR|CLA|CLS|CLK|CLC|GLA|GLB|GLC|GLE|GLS|SLK|SL|ML|GL|CT|IS|NX|RX|UX|LX|ES|GS|HS|ZS|ASX|MHEV|PHEV|HEV|EV|AWD|FWD|4WD|CVT|DSG|DCT|HR-V|CR-V|BR-V|CR-Z|FR-V|C-HR|S-MAX|C-MAX|B-MAX)$/i;
+function carCase(s){
+  return titleCase(String(s||'')).split(' ').map(function(w){
+    if(CAR_CAPS.test(w))return w.toUpperCase();
+    var m=w.match(/^([xs])drive(.*)$/i);if(m)return m[1].toLowerCase()+'Drive'+m[2];
+    if(/^i\d+[a-z]?$/i.test(w))return w.toLowerCase();
+    m=w.match(/^([a-z]{1,3}[-.]?)(\d.*)$/i);if(m)return m[1].toUpperCase()+m[2];
+    return w.replace(/-([a-z])/g,function(x,c){return '-'+c.toUpperCase();});
+  }).join(' ');
+}
 async function lookupReg(){
   var reg=document.getElementById('regIn').value.replace(/\s/g,'').toUpperCase();
   document.getElementById('regIn').value=reg;
@@ -610,8 +621,8 @@ async function lookupReg(){
     var data=await resp.json();
     if(data.error){clearDvlaMsg();showDvlaErr(data.error);return;}
     clearDvlaMsg();
-    var make=titleCase(data.make||'Unknown');
-    var model=titleCase(data.model||'');
+    var make=carCase(data.make||'Unknown');
+    var model=carCase(data.model||'');
     var colour=titleCase(data.colour||'');
     var fuel=titleCase(data.fuelType||'');
     var year=data.yearOfManufacture||'';
