@@ -45,11 +45,11 @@ function titleNamesModel(title,v){
   return modelNames(v).some(function(n){return t.indexOf(' '+n+' ')!==-1;});
 }
 function gsfWanted(items,part,v){
-  var want={};
+  var want={},usual=usualMark(items.filter(function(r){return r.fit==='exact';}).map(function(r){return r.title;}),v);
   items.forEach(function(r){
     if(r.isFeed||r.isUsed||r.fit!=='exact'||!titleNamesModel(r.title,v)||!isRelevantResult(r.title||'',part))return;
     var f=fitOf(r.title||'',part,v,r.fit);
-    if(f.level!=='match')return;
+    if(f.level!=='match'||oddMark(r.title,usual,v))return;
     partNumbers(r.title).forEach(function(n){(want[n]=want[n]||[]).push({title:r.title,years:f.years});});
   });
   return want;
@@ -275,6 +275,50 @@ function wrongShape(title,v){
   }
   return named;
 }
+// Sellers sometimes tick the wrong year on eBay. The mark straight after the model name ("Fiesta Mk4 Ka Mk1" is a Ka Mk1)
+// is compared with what most other listings for this car say.
+function marksOf(title,v){
+  var t=normT(String(title||'').replace(/\d[.,]\d\w*|\b\d[ -]?(?:door|dr|speed|pcs?|pieces?)\b/gi,' x ')),out=[];
+  modelNames(v).some(function(n){
+    var i=t.indexOf(' '+n+' mk');if(i===-1)i=t.indexOf(' '+n+' mark ');
+    if(i===-1)return false;
+    var w=t.slice(i+n.length+2).trim().split(' '),nums=[],j,x;
+    for(j=0;j<w.length;j++){
+      x=w[j].replace(/^mk/,'');
+      if(!x||x==='mark')continue;
+      if(/^[1-9]$/.test(x))nums.push(+x);else if(ROMAN[x])nums.push(ROMAN[x]);else break;
+    }
+    if(nums.length)for(j=Math.min.apply(null,nums);j<=Math.max.apply(null,nums);j++)out.push(j);
+    return true;
+  });
+  return out;
+}
+function usualMark(titles,v){
+  var seen={},n={},best=0,next=0;
+  titles.forEach(function(t){var k=normT(t);if(seen[k])return;seen[k]=1;marksOf(t,v).forEach(function(m){n[m]=(n[m]||0)+1;});});
+  Object.keys(n).forEach(function(m){if(!best||n[m]>n[best]){next=best;best=+m;}else if(!next||n[m]>n[next])next=+m;});
+  return best&&n[best]>=2&&n[best]>=2*(n[next]||0)?best:0;
+}
+function oddMark(title,usual,v){
+  var m=usual?marksOf(title,v):[],y=parseInt(v&&v.year,10);
+  if(!m.length||m.indexOf(usual)!==-1)return 0;
+  if(titleYears(title).some(function(r){return y>=r[0]&&y<=r[1];}))return 0; // makers' marks are counted differently: a year in the title settles it
+  return m[0];
+}
+// The reg lookup doesn't say car or motorbike, so go by make and model. Only names no car has used.
+function isMotorbike(v){
+  var mk=normT(v&&v.make).trim(),m=normT(v&&v.model).trim(),y=parseInt(v&&v.year,10);
+  if(/^(yamaha|kawasaki|ducati|ktm|harley( davidson)?|aprilia|vespa|lambretta|gilera|derbi|royal enfield|moto guzzi|mv agusta|husqvarna|husaberg|benelli|sym|kymco|lexmoto|keeway|sinnis|zontes|hyosung|cagiva|buell|bimota|norton|bsa|indian|gas ?gas|sherco|beta|rieju|italjet|fantic|mash|mutt|herald|bullit|super soco|sur ?ron|cfmoto|voge)( |$)/.test(mk))return !/x bow/.test(m);
+  if(mk==='piaggio')return !/porter|ape/.test(m);
+  if(mk==='triumph')return y>=1985;
+  if(mk==='honda')return /^(xl|xr|xrv|cb|cbr|cbf|cbx|crf|vfr|vtr|vt|vf|nc|nt|ntv|pcx|gl|st|cmx|msx|ww|nsc|nss|nsr|anc|anf|afs|cg|adv|mtx|mbx|sh)( ?\d+[a-z]*)?( |$)|^(cr|cd|c|nx|ns) ?\d{2,4}|^x adv|africa twin|varadero|transalp|gold ?wing|hornet|fireblade|blackbird|deauville|pan european|forza|super cub/.test(m);
+  if(mk==='suzuki')return /^(gsx|gsxr|gsf|gs|gn|gz|dl|sv|rm|rmz|drz|dr|an|uh|vz|vl|vs|vzr|rf|tl|uk|rg|ts|ltz|fl) ?\d+|^(gsx|dr|rm) [a-z]{1,2} ?\d|bandit|hayabusa|burgman|v strom|intruder|marauder|gladius|inazuma/.test(m);
+  if(mk==='bmw')return /^[rkfgcs] ?\d{3,4}( |$|[a-z])|^m ?1000|^ce ?0[24]|^r nine ?t/.test(m);
+  if(mk==='peugeot')return /speedfight|vivacity|tweet|kisbee|django|ludix|satelis|citystar|elystar|jet ?force|looxor|metropolis/.test(m);
+  return false;
+}
+function shapeWarn(part){return '⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions';}
+function isBrakePart(p){return isSafetyPart(p)&&/\bbrake|caliper/i.test(p);}
 function fitOf(title,part,v,ebayFit){
   if(detectSearchType(part)!=='partnumber'&&wrongShape(title,v))return {level:'wrong'};
   var eng=isEnginePart(part)?engineCheck(title,v):'';
