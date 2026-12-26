@@ -222,6 +222,7 @@ function titleYears(title){
 }
 function partEnd(x){var t=normT(x),f=/ front /.test(t),r=/ rear /.test(t);return f&&!r?'Front':r&&!f?'Rear':'';}
 function isSafetyPart(p){return !/fluid|cleaner|light|lamp|bulb/i.test(p)&&/\bbrake|caliper|\babs\b|steering|tie rod|track rod|wishbone|control arm|ball joint|shock|strut|coil spring|suspension|wheel bearing|anti roll/i.test(p);}
+function isClutchPart(p){return /\bclutch/i.test(p)&&!/air ?con|a\/c|compressor|fan|viscous/i.test(p);}
 function isUniversalPart(p){return /\boil \d|engine oil|fluid|coolant|antifreeze|bulb|tyre|tire/i.test(p);}
 // Same car, wrong engine: eBay confirms make, model and year, but not petrol or diesel or engine size.
 function isEnginePart(p){return /filter|clutch|flywheel|timing|water pump|thermostat|plug|alternator|starter|radiator|catalytic|dpf|exhaust|silencer|flexi|turbo|injector|gasket|belt|compressor|\bservice\b/i.test(p)&&!/cabin|pollen/i.test(p);}
@@ -321,6 +322,7 @@ function shapeWarn(part){return '⚠ '+(/pad/i.test(part)?'Match the shape to yo
 function isBrakePart(p){return isSafetyPart(p)&&/\bbrake|caliper/i.test(p);}
 function fitOf(title,part,v,ebayFit){
   if(detectSearchType(part)!=='partnumber'&&wrongShape(title,v))return {level:'wrong'};
+  if(isClutchPart(part)&&!/shaft|joint/i.test(part)&&/drive ?-?shaft|\bcv ?-?(joint|boot)/i.test(title||''))return {level:'wrong'};
   var eng=isEnginePart(part)?engineCheck(title,v):'';
   if(eng==='wrong')return {level:'wrong'};
   var want=partEnd(part),got=partEnd(title);

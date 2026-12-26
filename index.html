@@ -1025,6 +1025,7 @@ function titleYears(title){
 }
 function partEnd(x){var t=normT(x),f=/ front /.test(t),r=/ rear /.test(t);return f&&!r?'Front':r&&!f?'Rear':'';}
 function isSafetyPart(p){return !/fluid|cleaner|light|lamp|bulb/i.test(p)&&/\bbrake|caliper|\babs\b|steering|tie rod|track rod|wishbone|control arm|ball joint|shock|strut|coil spring|suspension|wheel bearing|anti roll/i.test(p);}
+function isClutchPart(p){return /\bclutch/i.test(p)&&!/air ?con|a\/c|compressor|fan|viscous/i.test(p);}
 function isUniversalPart(p){return /\boil \d|engine oil|fluid|coolant|antifreeze|bulb|tyre|tire/i.test(p);}
 // Same car, wrong engine: eBay confirms make, model and year, but not petrol or diesel or engine size.
 function isEnginePart(p){return /filter|clutch|flywheel|timing|water pump|thermostat|plug|alternator|starter|radiator|catalytic|dpf|exhaust|silencer|flexi|turbo|injector|gasket|belt|compressor|\bservice\b/i.test(p)&&!/cabin|pollen/i.test(p);}
@@ -1124,6 +1125,7 @@ function shapeWarn(part){return '⚠ '+(/pad/i.test(part)?'Match the shape to yo
 function isBrakePart(p){return isSafetyPart(p)&&/\bbrake|caliper/i.test(p);}
 function fitOf(title,part,v,ebayFit){
   if(detectSearchType(part)!=='partnumber'&&wrongShape(title,v))return {level:'wrong'};
+  if(isClutchPart(part)&&!/shaft|joint/i.test(part)&&/drive ?-?shaft|\bcv ?-?(joint|boot)/i.test(title||''))return {level:'wrong'};
   var eng=isEnginePart(part)?engineCheck(title,v):'';
   if(eng==='wrong')return {level:'wrong'};
   var want=partEnd(part),got=partEnd(title);
@@ -1176,6 +1178,7 @@ function showResults(v,part,data){
     if(r._fit.level==='wrong'){hiddenCount++;return false;}
     // partner shop parts that don't name this car (carburettor kits, motorbike filters) are not worth showing
     if(r.isFeed&&!r.isGsf&&r._fit.level==='check'&&!isUniversalPart(part)&&!isOilPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
+    if(r._fit.level==='check'&&isClutchPart(part)&&isAutomatic(v)){hiddenCount++;return false;}
     if(r._fit.level==='check'&&isSafetyPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     return true;
   });
@@ -1248,8 +1251,12 @@ function isPrestigeMake(makeName){
 }
 function gsfNearTop(top,gsf){return Number(top)>0&&Number(gsf)<Number(top)*3;}
 // The reg lookup puts the gearbox in the model name on many cars ("CX-5 Sport Edition Auto")
-function isAutomatic(v){return /\b(auto|automatic|dsg|cvt|dct|pdk|tiptronic|steptronic|multitronic|powershift|s[ -]tronic|e-cvt)\b/i.test(String((v&&v.model)||'')+' '+String((v&&v.name)||''));}
-function isClutchPart(p){return /\bclutch/i.test(p)&&!/air ?con|a\/c|compressor|fan|viscous/i.test(p);}
+// Never sold with a clutch pedal. Other hybrids can be manual, so only the Prius and fully electric cars count.
+function hasNoClutch(v){
+  var mk=normT(v&&v.make).trim(),fuel=String((v&&v.raw&&v.raw.fuelType)||'').trim();
+  return mk==='tesla'||(mk==='toyota'&&/^prius/i.test(String((v&&v.model)||'').trim()))||/^(pure |fully )?electric(ity)?$/i.test(fuel);
+}
+function isAutomatic(v){return hasNoClutch(v)||/\b(auto|automatic|dsg|cvt|dct|pdk|tiptronic|steptronic|multitronic|powershift|s[ -]tronic|e-cvt)\b/i.test(String((v&&v.model)||'')+' '+String((v&&v.name)||''));}
 function renderResults(part,v){
   if(!v)v=vehicle;
   var list=document.getElementById('resList');
@@ -1307,7 +1314,8 @@ function renderResults(part,v){
   }
   var html='',car=v?((v.make||'')+' '+(v.model||'').split(' ')[0]).trim():'your car';
   if(isMotorbike(v))html+='<div class="fitnote"><strong>This is a motorbike.</strong> Most of our shops only sell car parts.</div>';
-  if(isClutchPart(part)&&isAutomatic(v))html+='<div class="fitnote"><strong>Your car is an automatic.</strong> Most clutch kits are for manual cars, so check before you buy.</div>';
+  if(isClutchPart(part)&&hasNoClutch(v))html+='<div class="fitnote"><strong>Your car doesn\'t have a normal clutch.</strong> Check with a garage before you buy.</div>';
+  else if(isClutchPart(part)&&isAutomatic(v))html+='<div class="fitnote"><strong>Your car is an automatic.</strong> Most clutch kits are for manual cars, so check before you buy.</div>';
   if(isSafetyPart(part))html+='<div class="fitnote"><strong>Safety part.</strong> Check the part number'+(/brake/i.test(part)?' and brake type (cars of the same model can have different brakes)':'')+' with the seller or a garage before you buy.</div>';
   if(!liveRows.length&&currentFilter!=='today')html+='<div class="fitnote">We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
