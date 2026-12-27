@@ -85,7 +85,7 @@ s=open('index.html',encoding='utf8').read()
 def cut(a,b): i=s.index(a); return s[i:s.index(b,i)]
 import re
 gsf_logo=re.search(r"'GSF Car Parts': '<img alt=\"GSF Car Parts\" src=\"(data:image/png;base64,[A-Za-z0-9+/=]+)\"/>'",s).group(1)
-js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('function detectSearchType(input){','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
+js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('// === TYRES ===','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
 function note(t){out.innerHTML='<p class="note">'+t+'</p>';}
@@ -95,6 +95,10 @@ window.goTo=goTo;window.trackClick=trackClick;window.toggleMore=toggleMore;
 async function go(){
   if(!part)return;
   var byNumber=detectSearchType(part)==='partnumber';
+  if(isTyreSearch(part)){
+    var size=tyreSizes(part)[0];
+    note('<strong>Tyres go by size, not by car.</strong> The size is on the side of your tyre, like 205/55 R16. <a href="/?part='+encodeURIComponent(size?part:'Tyres')+'">Search tyres by size</a>.');return;
+  }
   if(!byNumber&&!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
   var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=(v.year+' '+make+' '+model).trim();
   if(byNumber)v={make:'',model:'',year:'',raw:{}};

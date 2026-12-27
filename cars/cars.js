@@ -3,9 +3,56 @@
 var WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';
 var FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';
 var GSF_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQBAMAAAB8P++eAAAAElBMVEX7/v377+/mQ0nsGyPvGCTmGSQyW669AAAEyUlEQVR42u2WTW8byRGGn2oO1mIcc7pIAZaUrDScFZA9WRK598RGfvYmQu6SRSNAsIDXHEp7ULwx2TX2QaNNyMphSH0kPuSYg+cy3dVvVXVXvVXdMuZ/+wJfgF+AnwEGNBShVEW10L4AYagqpQAg9CnIAMRXV8U5jFezHOhHzuedY4PSIgA+Q8YgXnLuBjJ4YZICX18Y6Hh6MFn77fRai4HzlAD8oqyLy/2LCjAbXVQtTg6LWWcPQv7V3wyAhn9+e8m0XW86K1sDtWlPrRdrCWnuvf3Ujn1+f+ZIAPysupMs/hLutTZCFyMAkh7Eax79M1GMhGF/+NvWhAKwOjdAFXB7AM1ALgBkSEwGGCB6/GcDv1M3Mlbt0rAUfsQg5cCoVmt1sj8ATMlmB0sAHSfbP3xrG4fxeDNMkCRaiLiB9Be5Bz/Z7OjNNFNVBajNA5D51QdAjq2OICWwMJgfpZNazwBiTKtySrDoQHRzdX4ajb4ZA55e5zNLLSPQsopkwQE65oKpGUI08IpRFd8B/zoDBjlZXhsQ+3Xv+4cR9spe1Zv0yMDIKN4CTMPFJj8SrfV+cq9GSzNwWd1bUwzwqvO5mskfyA41/gd7JBJsBiDyoMrSGpkeWXTiOsF36h6/0/iIFBI3e1zmiQ1hYp90+I41KfoROF6RkX9olYYzYAHQS4lvfE2KzhhIic5vbn73AzS/7FB29aBqoLm+ttGT5z+0vp72mua6gQASwRcqlyYXbQSTcXm3ZfPUHqaYAaRJjPFZugtw/pmWMlDAP7x+Nj21DaXf5JP/BvoxQEqnbRNo1U4TEB/WjIZ1ctduW/ak9fhxCjv6QKCD+CDMj12vTu4l0n9kB4htfoKlj+GnVxukHB75cDPZbn9FoaEgOKtp/qllAaJHVnT67aT/+wggdWBlZDFJxL47F5Kio1kuiwFCUhnMRCHmNUla4rqRxsuJ0jmellOTXrGcKGPrhVJYzRTNjQyKujwvpzoGKJEhcDmGRR/AQ7mcHAS1zKgOzuxPL6/e1cOFoaPlKTKwH7M4NTSBOChkQ9OzCk7H/0ivFgkLLxLwdQrFW8McxJHVjMwhSfQUjTdITDWoW26BKCR18bqYzcTDVZyblsq55CCv4hLZVp+IR+Rl3CaLcjJs75lcBvFA3PJ5fleUHpmAMQfxyXjhhFUF3r8aI9HwczrwIYmJA1U9AM2r12G2NrFQPIrDoo54ssiAOSnxAgaaV3FIEMSlfva9tT1ee4j2o80xsEODd5n66xkZEOfLeYKEAYWzfXzGAiG6FbCaHSBOQD7FRapUVCOi6Q1QuahiEufPAE8cQYDVKCaNcXsEfhIdkFr/+DIK4n9leZLXGqCzS/MJ/fVRPfo7Xd012bmN4k+/2qq7vyokbHWfNvr0OY2MAYned0slbigJNFlEclM3aO+fDMDd6kiYtkWYClsR3YaX+4s+kqeKuL4Lo4loAlWKahFCPxgfSyIy1Z70S2ro7EHYkdv9Ci+vu1tbIjfcXNNA4z/vyM3tTdN0d3Pr7IHUu9G6W43qdfe2fi5uFEbzS6NPmvpJfN/c1InOHpBf2xPbS9zsvN+6se7HA7ltKHu2dfvx4H3Yzc1B1o/hEqa6abES79uy5K1Qvrya/0+B/wZtcT8pPfB/lAAAAABJRU5ErkJggg==';
+// === TYRES ===
+// Tyres go by size, not by car: sellers list valve caps, jacks and spare wheels under "tyres" for every car.
+function tyreSizes(t){
+  var out=[],m,re=/(?:^|[^\d])([1-3]\d5|1[0-9]0|2[0-4]0)(?:\s?[\/-]\s?|\s)([2-9][05])(?:\s?[\/-]?\s?(?:zr|r|b)?\s?)(1[0-9]|2[0-4])(?!\d)/gi;
+  while((m=re.exec(String(t||''))))out.push(m[1]+'/'+m[2]+' R'+m[3]);
+  re=/(?:^|[^\d])([1-3]\d5)([2-8][05])(1[2-9]|2[0-4])(?!\d)/g; // 2055516
+  if(!out.length&&/\bty?i?res?\b/i.test(t||''))while((m=re.exec(String(t))))out.push(m[1]+'/'+m[2]+' R'+m[3]);
+  return out;
+}
+function isTyreSearch(p){
+  if(/sensor|tpms|valve|pump|inflat|compressor|weld|lever|repair|gauge|foam|jack|\bbags?\b|chain|cover|shine|dressing|clean|paint|chalk|seal|changer|spanner|brace|alloy|wheel|spare|space ?saver|inner tube|kit\b|pressure|puncture/i.test(p||''))return false;
+  return /\b(tyres?|tires?)\b/i.test(p||'')||(tyreSizes(p).length>0&&detectSearchType(p)==='name');
+}
+function tyreQuery(p){var z=tyreSizes(p)[0],x=tyreWords(p).join(' ');return (x?x+' ':'')+z+' tyre';}
+// anything typed besides the size, such as a brand or "winter"
+function tyreWords(p){
+  return String(p||'').toLowerCase().replace(/\d{3}\s?[\/ -]?\s?\d{2}\s?[\/ -]?\s?(zr|r|b)?\s?\d{2}(?!\d)/g,' ').replace(/[^a-z0-9]+/g,' ').split(' ').filter(function(w){
+    return w.length>2&&!/^(tyres?|tires?|front|rear|new|used|cheap|best|car|van|set|pair|for|and|the|two|four|size|part|worn|\d+[a-z]?)$/.test(w);
+  });
+}
+function isRealTyre(title,p){
+  var z=tyreSizes(p)[0],got=tyreSizes(title),t=normT(title);
+  if(!z||!got.length||!got.every(function(g){return g===z;}))return false;
+  if(/ (alloys?|wheels?|rims?|spare|space saver|spacesaver|inner tubes?|valves?|caps?|stickers?|sensors?|covers?|chains?|toy|poster|jack) /.test(t))return false;
+  return tyreWords(p).every(function(w){return t.indexOf(w)!==-1;});
+}
+function tyreCount(title){
+  var t=String(title||'').toLowerCase(),m=t.match(/(?:^|\s)([1-4])\s?x(?=\s)/)||t.match(/(?:^|\s)x\s?([1-4])(?=\s|$)/)||t.match(/\bset of ([2-4])\b/)||t.match(/^\s*([2-4])\s?\(/);
+  return m?+m[1]:/\bpair\b/.test(t)?2:0;
+}
+function tyreText(r,p){
+  var n=tyreCount(r.title),z=tyreSizes(p)[0],each=Number(r.totalPrice||r.price)/(n||1);
+  return 'Size '+z+'. '+(n>1?'Price is for '+n+' tyres (£'+each.toFixed(2)+' each)':n===1?'Price is for 1 tyre':'Check how many tyres the price covers')+(r.isUsed?'. Part worn: check the tread depth and age':'');
+}
+function tyreBox(p){
+  return '<div class="fitnote"><strong>What size are your tyres?</strong> It\'s written on the side of the tyre, like <b>205/55 R16</b>. Cars of the same model can have different sizes, so copy it from your own tyre.'
+    +'<form class="tyref" onsubmit="tyreGo(event)"><input id="tyreIn" type="text" placeholder="205/55 R16" aria-label="Tyre size" autocomplete="off" maxlength="30"/><button type="submit" class="btn-y">Find tyres</button></form><div id="tyreErr" role="alert"></div></div>';
+}
+function tyreGo(e){
+  e.preventDefault();
+  var x=document.getElementById('tyreIn').value.trim(),z=tyreSizes(x+' tyre')[0];
+  if(!z){document.getElementById('tyreErr').textContent='Type all three numbers from your tyre, like 205/55 R16.';return;}
+  var extra=tyreWords(document.getElementById('partIn').value).join(' ');
+  document.getElementById('partIn').value=(extra?extra+' ':'')+z+' tyres';
+  doSearch();
+}
 function detectSearchType(input){
   if(!input)return 'name';
   var trimmed=input.trim();
+  if(tyreSizes(trimmed).length&&/^[\d\s\/\-.,a-z]+$/i.test(trimmed)&&/^\d{3}[\s\/]/.test(trimmed))return 'name'; // "205 55 16"
   if(/^\d{1,2}\s?w\s?-?\s?\d{2}$/i.test(trimmed)||/^\d{3}\s?\/\s?\d{2}/.test(trimmed))return 'name'; // oil grade or tyre size
   if(/^[a-z]{1,4}[ -](?!(19|20)\d\d$)\d{4,}[a-z]?$/i.test(trimmed))return 'partnumber'; // "BBP 1864"
   if(/^\d[\d ]+$/.test(trimmed)&&trimmed.replace(/ /g,'').length>=8)return 'partnumber'; // "34 21 6 761 239"
@@ -147,6 +194,7 @@ function oilGrades(t){var out=[],re=/(?:^|[^\d])(\d{1,2})\s?w\s?[-\/]?\s?(\d{2})
 function isOilPart(p){return /\boil\b/i.test(p)&&oilGrades(p).length>0;}
 function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
 function isRelevantResult(title, partName){
+  if(isTyreSearch(partName))return isRealTyre(title,partName);
   if(isOilPart(partName))return oilGrades(title).indexOf(oilGrades(partName)[0])!==-1&&!/motor ?cycle|motor ?bike|\bmoto\b|\b[24]t\b|\b(2|4|two|four)[ -]?stroke|scooter|marine|outboard|mower|garden|tractor|gear ?(box)? ?oil|transmission|fork oil|\bused\b|empty|sticker/i.test(title||'');
   var t = ' ' + (title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
   var core = coreNouns(partName);
@@ -439,7 +487,7 @@ function shopBar(groups){
   var t=priced?priced+' shop'+(priced===1?'':'s')+' with prices'+(links?', '+links+' more to check':''):links+' shops to check';
   return '<div class="shopbar"><div class="shopbar-t">'+t+'</div><div class="shopbar-g">'+groups.map(function(g,i){
     var r=g.first[0],logo='<span class="shopt-l">'+(LOGOS[g.n]||esc(g.n))+'</span>';
-    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+(r.kitPart?'<i>Filters from £'+Math.min.apply(null,g.first.map(function(x){return Number(x.totalPrice||x.price);})).toFixed(2)+'</i>':'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>')+'</button>';
+    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+(r.kitPart?'<i>Filters from £'+Math.min.apply(null,g.first.map(function(x){return Number(x.totalPrice||x.price);})).toFixed(2)+'</i>':'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isTyreSearch(r.part)&&tyreCount(r.partTitle)>1?'<i>for '+tyreCount(r.partTitle)+' tyres</i>':''))+'</button>';
     return '<a class="shopt" href="'+esc(r.url)+'" target="_blank" rel="sponsored noopener" aria-label="Check price at '+esc(g.n)+'" onclick="trackClick(\''+esc(g.n.replace(/[\'\\]/g,''))+'\',\''+esc(r.part.replace(/[\'\\]/g,''))+'\',0)">'+logo+'<i>Check price →</i></a>';
   }).join('')+'</div></div>';
 }
@@ -460,6 +508,10 @@ window.goTo=goTo;window.trackClick=trackClick;window.toggleMore=toggleMore;
 async function go(){
   if(!part)return;
   var byNumber=detectSearchType(part)==='partnumber';
+  if(isTyreSearch(part)){
+    var size=tyreSizes(part)[0];
+    note('<strong>Tyres go by size, not by car.</strong> The size is on the side of your tyre, like 205/55 R16. <a href="/?part='+encodeURIComponent(size?part:'Tyres')+'">Search tyres by size</a>.');return;
+  }
   if(!byNumber&&!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
   var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=(v.year+' '+make+' '+model).trim();
   if(byNumber)v={make:'',model:'',year:'',raw:{}};
