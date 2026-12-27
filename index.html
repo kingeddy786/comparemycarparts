@@ -142,6 +142,15 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .popcars a.all{background:var(--ye);color:var(--dk);}
 .popcars a:hover{background:#E6F0FF;}.popcars a.all:hover{background:var(--yd);}
 .popcars a:focus-visible{outline:3px solid var(--ye);outline-offset:2px;}
+.sortbar{padding:12px 10px 0;}
+.sortb{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.sortt{min-height:58px;padding:8px;background:#fff;border:2px solid #CFDCF5;border-radius:10px;font-family:'Nunito',sans-serif;color:var(--dk);cursor:pointer;}
+.sortt span{display:block;font-weight:800;font-size:.84rem;}
+.sortt b{font-weight:900;font-size:1.08rem;}
+.sortt i{font-style:normal;font-weight:700;font-size:.74rem;margin-left:5px;}
+.sortt.on{background:var(--bl);border-color:var(--bl);color:#fff;}
+.sortt:focus-visible{outline:3px solid #FFD100;outline-offset:2px;}
+.sortbar p{font-size:.8rem;color:#4A5876;margin:7px 0 0;text-align:left;}
 .shopbar{padding:12px 10px;background:#F4F7FF;border-bottom:1px solid #E0E8F8;}
 .shopbar-t{font-family:'Nunito',sans-serif;font-weight:800;font-size:.86rem;color:var(--dk);margin-bottom:8px;text-align:left;}
 .shopbar-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;}
@@ -500,6 +509,7 @@ var NO_CAR={name:'',meta:'',raw:{},make:'',model:'',year:''}; // part number sea
 function theCar(){return vehicle||NO_CAR;}
 var allRows = [];
 var currentFilter = 'all';
+var currentSort = 'best';
 var scanTimer = null;
 var hiddenCount = 0;
 var PARTS = [
@@ -932,6 +942,31 @@ function isNamedKit(title,part,v,fit){
 // GSF prices many brake discs one at a time, while eBay sellers mostly sell pairs
 var DISC_NOTE='Price for 1 disc, you need 2';
 function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\b/i.test(title||'')&&/\bdis[ck]\b/i.test(title||'');}
+// Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
+function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
+function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
+function orderRows(rows,mode,part,v){
+  var safe=isSafetyPart(part);
+  function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1);}
+  var out=rows.slice().sort(function(a,b){
+    if(a.fit!==b.fit)return a.fit==='match'?-1:1;
+    if(!!a.isUsed!==!!b.isUsed&&(mode!=='cheap'||safe))return a.isUsed?1:-1;
+    return (mode==='best'?score(a)-score(b):0)||rowCost(a,part)-rowCost(b,part);
+  });
+  if(mode==='cheap')return out;
+  // GSF filters keep their own order: one of each type first
+  var ranked=out.filter(function(r){return r.gsfRank!==undefined&&!r.kitPart;}).sort(function(a,b){return a.gsfRank-b.gsfRank;});
+  return out.map(function(r){return r.gsfRank!==undefined&&!r.kitPart?ranked.shift():r;});
+}
+function sortTabs(rows,mode,part,v){
+  rows=rows.filter(function(r){return !r.kitPart;});
+  if(rows.length<2||!canSort(part))return '';
+  function tab(m,name){
+    var r=orderRows(rows,m,part,v)[0];
+    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,part)?'<i>for 1 disc</i>':'')+'</button>';
+  }
+  return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF prices don\'t include delivery.':''))+'</p></div>';
+}
 function gsfWanted(items,part,v){
   var want={},usual=usualMark(items.filter(function(r){return r.fit==='exact';}).map(function(r){return r.title;}),v);
   items.forEach(function(r){
@@ -1348,6 +1383,7 @@ function showResults(v,part,data){
     else if(odd)r._fit={level:'check',years:false,text:'Title says MK'+odd+'. Most results for your car say MK'+usual+', so this may not fit'};
   });
   currentFilter='all';
+  currentSort='best';
   document.querySelectorAll('.ftab').forEach(function(b){b.classList.remove('active');});
   var allTab=document.querySelector('.ftab[data-filter="all"]');
   if(allTab)allTab.classList.add('active');
@@ -1458,18 +1494,14 @@ function renderResults(part,v){
   ebayRows.forEach(function(r){
     liveRows.push({sup:{n:r.supplier||'eBay'},isLive:true,part:part,partTitle:r.title,price:r.price,delCost:r.deliveryCost,seller:r.seller,url:r.url,isUsed:r.isUsed,isFeed:r.isFeed,isGsf:r.isGsf,kitPart:r.kitPart,kitMore:r.kitMore,gsfRank:r.gsfRank,typeNote:r.gsfTypes>1,inStock:r.inStock,img:/^https:\/\//.test(r.image||'')?r.image:'',fit:r._fit&&r._fit.level,fitText:r._fit&&r._fit.text,fitYears:!!(r._fit&&r._fit.years),pos:partEnd(r.title),totalPrice:parseFloat(r.totalPrice||r.price)});
   });
-  liveRows.sort(function(a,b){
-    if(a.fit!==b.fit)return a.fit==='match'?-1:1;
-    if(a.isUsed!==b.isUsed)return a.isUsed?1:-1;
-    return a.totalPrice-b.totalPrice;
-  });
-  // GSF filters keep their own order: one of each type first
-  var ranked=liveRows.filter(function(r){return r.gsfRank!==undefined&&!r.kitPart;}).sort(function(a,b){return a.gsfRank-b.gsfRank;});
-  liveRows=liveRows.map(function(r){return r.gsfRank!==undefined&&!r.kitPart?ranked.shift():r;});
+  // number, tyre and oil searches have no "best match", so they stay cheapest first with new before used
+  function oldOrder(a,b){return a.fit!==b.fit?(a.fit==='match'?-1:1):a.isUsed!==b.isUsed?(a.isUsed?1:-1):rowCost(a,part)-rowCost(b,part);}
+  var lowest=liveRows.slice().sort(oldOrder)[0],tabs=sortTabs(liveRows,currentSort,part,v);
+  liveRows=canSort(part)?orderRows(liveRows,currentSort,part,v):liveRows.sort(oldOrder);
   // The tick only covers make, model and year. The order stays the same, so kits that name the car still come first
   if(isServiceKit(part)&&kitOilTypes>1)liveRows.forEach(function(r){if(!r.isFeed&&!r.isGsf)r.kitWarn=true;});
   var allCards=[];
-  liveRows.forEach(function(r,i){r.isBike=isMotorbike(v);r.isBest=(i===0&&!isOilPart(part)&&!isBrakePart(part)&&r.fit==='match'&&r.fitYears&&!r.isUsed&&!r.kitWarn);allCards.push(r);});
+  liveRows.forEach(function(r,i){r.isBike=isMotorbike(v);r.isBest=(r===lowest&&!isOilPart(part)&&!isBrakePart(part)&&r.fit==='match'&&r.fitYears&&!r.isUsed&&!r.kitWarn);allCards.push(r);});
   // single filters go together, straight after the first full kit
   var singles=allCards.filter(function(r){return r.kitPart;});
   if(singles.length){
@@ -1513,7 +1545,7 @@ function renderResults(part,v){
   else if(!liveRows.length&&currentFilter!=='today')html+='<div class="fitnote">'+(detectSearchType(part)==='partnumber'?'We couldn\'t find that part number on eBay or at GSF. Check the number, or try the shops here.':'We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.')+'</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
   var groups=shopGroups(allCards);
-  html=(isTyreSearch(part)&&!tyreSizes(part).length?tyreBox(part):'')+shopBar(groups)+html;
+  html=(isTyreSearch(part)&&!tyreSizes(part).length?tyreBox(part):'')+tabs+shopBar(groups)+html;
   groups.forEach(function(g,i){
     html+='<div id="shop'+i+'">'+g.first.map(makeRow).join('');
     if(g.more.length){
@@ -1523,6 +1555,11 @@ function renderResults(part,v){
     html+='</div>';
   });
   list.innerHTML=html;
+}
+function setSort(m){
+  currentSort=m;
+  renderResults(document.getElementById('partIn').value.trim(),theCar());
+  var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});
 }
 function filterResults(type,btn){
   currentFilter=type;

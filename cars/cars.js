@@ -135,6 +135,31 @@ function isNamedKit(title,part,v,fit){
 // GSF prices many brake discs one at a time, while eBay sellers mostly sell pairs
 var DISC_NOTE='Price for 1 disc, you need 2';
 function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\b/i.test(title||'')&&/\bdis[ck]\b/i.test(title||'');}
+// Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
+function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
+function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
+function orderRows(rows,mode,part,v){
+  var safe=isSafetyPart(part);
+  function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1);}
+  var out=rows.slice().sort(function(a,b){
+    if(a.fit!==b.fit)return a.fit==='match'?-1:1;
+    if(!!a.isUsed!==!!b.isUsed&&(mode!=='cheap'||safe))return a.isUsed?1:-1;
+    return (mode==='best'?score(a)-score(b):0)||rowCost(a,part)-rowCost(b,part);
+  });
+  if(mode==='cheap')return out;
+  // GSF filters keep their own order: one of each type first
+  var ranked=out.filter(function(r){return r.gsfRank!==undefined&&!r.kitPart;}).sort(function(a,b){return a.gsfRank-b.gsfRank;});
+  return out.map(function(r){return r.gsfRank!==undefined&&!r.kitPart?ranked.shift():r;});
+}
+function sortTabs(rows,mode,part,v){
+  rows=rows.filter(function(r){return !r.kitPart;});
+  if(rows.length<2||!canSort(part))return '';
+  function tab(m,name){
+    var r=orderRows(rows,m,part,v)[0];
+    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,part)?'<i>for 1 disc</i>':'')+'</button>';
+  }
+  return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF prices don\'t include delivery.':''))+'</p></div>';
+}
 function gsfWanted(items,part,v){
   var want={},usual=usualMark(items.filter(function(r){return r.fit==='exact';}).map(function(r){return r.title;}),v);
   items.forEach(function(r){
@@ -547,6 +572,8 @@ function toggleMore(btn,id){
 // Used by the Parts by Car pages (tools/build_cars.py copies it from here)
 function gsfNearTop(top,gsf){return Number(top)>0&&Number(gsf)<Number(top)*3;}
 
+var sortMode='best',redraw=null;
+window.setSort=function(m){sortMode=m;if(redraw)redraw();var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});};
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
 if(box.dataset.part)part=box.dataset.part; // car and part pages
@@ -562,6 +589,7 @@ async function go(){
     note('<strong>Tyres go by size, not by car.</strong> The size is on the side of your tyre, like 205/55 R16. <a href="/?part='+encodeURIComponent(size?part:'Tyres')+'">Search tyres by size</a>.');return;
   }
   if(!byNumber&&!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
+  sortMode='best';redraw=null;
   var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=(v.year+' '+make+' '+model).trim();
   if(byNumber)v={make:'',model:'',year:'',raw:{}};
   note(byNumber?'Looking up part number '+esc(part)+'…':'Checking live prices for your '+esc(name)+'…');
@@ -580,12 +608,15 @@ async function go(){
       var rk=rows.filter(function(x){return x.gsfRank!==undefined&&!x.kitPart;}).sort(function(a,b){return a.gsfRank-b.gsfRank;});
       rows=rows.map(function(x){return x.gsfRank!==undefined&&!x.kitPart?rk.shift():x;});
     }
-    var cards=rows.map(function(x){return {sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,row:x};});
+    redraw=function(){
+    var cards=rows.map(function(x){return {fit:'match',fitYears:!!(x.isGsf?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,row:x};});
+    var tabs=sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
+    if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
     ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty')return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
     var groups=shopGroups(cards),bar=shopBar(groups);
     if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
-    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+bar;
+    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+tabs+bar;
     if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
@@ -602,6 +633,8 @@ async function go(){
       h+='</div>';
     });
     out.innerHTML=h;
+    };
+    redraw();
   }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
 }
 btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});

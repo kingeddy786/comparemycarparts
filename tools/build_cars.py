@@ -87,7 +87,7 @@ def page(title,desc,path,body,ld):
 <footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer></body></html>
 """
 def crumbs(items): return {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":B+u} for i,(n,u) in enumerate(items)]}
-os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.shopbar{padding'):_x.index('.crow:last-child')].replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;')+".morebtn{border-radius:10px;margin-bottom:10px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
+os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.sortbar{padding'):_x.index('.crow:last-child')].replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;').replace('.sortbar{padding:12px 10px 0;}','.sortbar{padding:0 0 4px;}')+".morebtn{border-radius:10px;margin-bottom:10px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
 names=[(f"{c[1]} {c[2]}",f"/cars/{slug(c)}/") for c in C]
 for c in C:
     name=f"{c[1]} {c[2]}"; path=f"/cars/{slug(c)}/"; auto=len(c)>7
@@ -140,6 +140,8 @@ def cut(a,b): i=s.index(a); return s[i:s.index(b,i)]
 import re
 gsf_logo=re.search(r"'GSF Car Parts': '<img alt=\"GSF Car Parts\" src=\"(data:image/png;base64,[A-Za-z0-9+/=]+)\"/>'",s).group(1)
 js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('// === TYRES ===','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
+var sortMode='best',redraw=null;
+window.setSort=function(m){sortMode=m;if(redraw)redraw();var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});};
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
 if(box.dataset.part)part=box.dataset.part; // car and part pages
@@ -155,6 +157,7 @@ async function go(){
     note('<strong>Tyres go by size, not by car.</strong> The size is on the side of your tyre, like 205/55 R16. <a href="/?part='+encodeURIComponent(size?part:'Tyres')+'">Search tyres by size</a>.');return;
   }
   if(!byNumber&&!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
+  sortMode='best';redraw=null;
   var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=(v.year+' '+make+' '+model).trim();
   if(byNumber)v={make:'',model:'',year:'',raw:{}};
   note(byNumber?'Looking up part number '+esc(part)+'…':'Checking live prices for your '+esc(name)+'…');
@@ -173,12 +176,15 @@ async function go(){
       var rk=rows.filter(function(x){return x.gsfRank!==undefined&&!x.kitPart;}).sort(function(a,b){return a.gsfRank-b.gsfRank;});
       rows=rows.map(function(x){return x.gsfRank!==undefined&&!x.kitPart?rk.shift():x;});
     }
-    var cards=rows.map(function(x){return {sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,row:x};});
+    redraw=function(){
+    var cards=rows.map(function(x){return {fit:'match',fitYears:!!(x.isGsf?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,row:x};});
+    var tabs=sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
+    if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
     ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty')return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
     var groups=shopGroups(cards),bar=shopBar(groups);
     if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
-    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+bar;
+    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+tabs+bar;
     if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
@@ -195,6 +201,8 @@ async function go(){
       h+='</div>';
     });
     out.innerHTML=h;
+    };
+    redraw();
   }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
 }
 btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
