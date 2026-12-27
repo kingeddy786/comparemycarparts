@@ -201,7 +201,7 @@ function sortTabs(rows,mode,part,v){
   if(rows.length<2||!canSort(part))return '';
   function tab(m,name){
     var r=orderRows(rows,m,part,v)[0];
-    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,part)?'<i>for 1 disc</i>':'')+'</button>';
+    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,part)?'<i>for 1 disc</i>':'')+'<em>from '+esc(String((r.sup&&r.sup.n)||'eBay').replace(/ Car Parts$/,''))+'</em></button>';
   }
   return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+(rows.some(isTop)?tab('top','Top rated'):'')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':mode==='top'?'Most sold on eBay first, from sellers with 99% or more positive feedback.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF prices don\'t include delivery.':''))+'</p></div>';
 }
