@@ -170,11 +170,16 @@ async function fetchGsfOil(part){
 }
 // GSF sells service filters one by one, so a service kit search also looks up its oil, air and cabin filters
 function isServiceKit(p){return /\b(service|filter) (kit|parts|set)|full service/i.test(p)&&!/gearbox|transmission|brake|caliper|carb|injector|clutch/i.test(p);}
+// How many types of oil filter this car can take, so full kits can carry a warning
+var kitOilTypes=0,KIT_NOTE='Kits come with different oil filters. Ask the seller to check your reg before you buy';
 async function fetchGsfFilters(v){
+  kitOilTypes=0;
   var got=await Promise.all(['Oil Filter','Air Filter','Cabin Filter'].map(async function(f){
     try{
       var d=await (await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(f)+'&vehicle='+encodeURIComponent(v.name)+'&type=name&brands='+encodeURIComponent(gsfBrands(f)[0]+'|'+gsfBrands(f).slice(1).join(', ')))).json();
-      var rows=(await fetchGsf(f,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})))).filter(function(r){return r.inStock;});
+      var listed=(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};}));
+      if(f==='Oil Filter')kitOilTypes=filterTypes(listed,f,v).count;
+      var rows=(await fetchGsf(f,v,listed)).filter(function(r){return r.inStock;});
       return rows.filter(function(r,i){return i===0||r.typeLead;}).slice(0,4).map(function(r,i){r.kitPart=f;r.kitMore=i>0;return r;});
     }catch(e){return [];}
   }));
@@ -583,7 +588,7 @@ async function go(){
     function rowHtml(c){
       var x=c.row,h='';
       if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'GSF lists this under part number '+esc(x.gsfNo):'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+(x.gsfTypes>1?'<div class="w">⚠ '+TYPE_NOTE+'</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return h;}
-      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div><div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
+      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div>'+(!byNumber&&isServiceKit(part)&&kitOilTypes>1?'<div class="w">⚠ '+KIT_NOTE+'</div>':'<div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div>')+'<div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
       return h;
     }
     groups.forEach(function(g,i){

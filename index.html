@@ -967,11 +967,16 @@ async function fetchGsfOil(part){
 }
 // GSF sells service filters one by one, so a service kit search also looks up its oil, air and cabin filters
 function isServiceKit(p){return /\b(service|filter) (kit|parts|set)|full service/i.test(p)&&!/gearbox|transmission|brake|caliper|carb|injector|clutch/i.test(p);}
+// How many types of oil filter this car can take, so full kits can carry a warning
+var kitOilTypes=0,KIT_NOTE='Kits come with different oil filters. Ask the seller to check your reg before you buy';
 async function fetchGsfFilters(v){
+  kitOilTypes=0;
   var got=await Promise.all(['Oil Filter','Air Filter','Cabin Filter'].map(async function(f){
     try{
       var d=await (await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(f)+'&vehicle='+encodeURIComponent(v.name)+'&type=name&brands='+encodeURIComponent(gsfBrands(f)[0]+'|'+gsfBrands(f).slice(1).join(', ')))).json();
-      var rows=(await fetchGsf(f,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})))).filter(function(r){return r.inStock;});
+      var listed=(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};}));
+      if(f==='Oil Filter')kitOilTypes=filterTypes(listed,f,v).count;
+      var rows=(await fetchGsf(f,v,listed)).filter(function(r){return r.inStock;});
       return rows.filter(function(r,i){return i===0||r.typeLead;}).slice(0,4).map(function(r,i){r.kitPart=f;r.kitMore=i>0;return r;});
     }catch(e){return [];}
   }));
@@ -1374,7 +1379,8 @@ function makeRow(opts){
   if(opts.img)html+='<img class="c-pic" loading="lazy" alt="Photo of the part" src="'+esc(opts.img)+'" onclick="openPic(this)" onerror="this.remove()"/>';
   html+='<div class="c-part-t">'+partTitle+'</div>';
   if(opts.seller)html+='<div style="font-size:.55rem;color:var(--mg);">Seller: '+esc(opts.seller)+'</div>';
-  if(opts.fit)html+='<div class="fit '+opts.fit+'">'+(opts.fit==='match'?'✓ '+esc(opts.fitText):'⚠ '+esc(opts.fitText))+'</div>';
+  if(opts.kitWarn)html+='<div class="fit check">⚠ '+KIT_NOTE+'</div>';
+  if(opts.fit&&!(opts.kitWarn&&opts.fit==='match'))html+='<div class="fit '+opts.fit+'">'+(opts.fit==='match'?'✓ '+esc(opts.fitText):'⚠ '+esc(opts.fitText))+'</div>';
   if(!opts.isBike&&(opts.isGsf?isSafetyPart(opts.part):opts.isLive&&isBrakePart(opts.part)))html+='<div class="fit check">'+shapeWarn(opts.part)+'</div>';
   if(opts.typeNote)html+='<div class="fit check">⚠ '+TYPE_NOTE+'</div>';
   if(opts.pos)html+='<span class="pos">'+opts.pos+'</span>';
@@ -1456,8 +1462,10 @@ function renderResults(part,v){
   // GSF filters keep their own order: one of each type first
   var ranked=liveRows.filter(function(r){return r.gsfRank!==undefined&&!r.kitPart;}).sort(function(a,b){return a.gsfRank-b.gsfRank;});
   liveRows=liveRows.map(function(r){return r.gsfRank!==undefined&&!r.kitPart?ranked.shift():r;});
+  // The tick only covers make, model and year. The order stays the same, so kits that name the car still come first
+  if(isServiceKit(part)&&kitOilTypes>1)liveRows.forEach(function(r){if(!r.isFeed&&!r.isGsf)r.kitWarn=true;});
   var allCards=[];
-  liveRows.forEach(function(r,i){r.isBike=isMotorbike(v);r.isBest=(i===0&&!isOilPart(part)&&!isBrakePart(part)&&r.fit==='match'&&r.fitYears&&!r.isUsed);allCards.push(r);});
+  liveRows.forEach(function(r,i){r.isBike=isMotorbike(v);r.isBest=(i===0&&!isOilPart(part)&&!isBrakePart(part)&&r.fit==='match'&&r.fitYears&&!r.isUsed&&!r.kitWarn);allCards.push(r);});
   // single filters go together, straight after the first full kit
   var singles=allCards.filter(function(r){return r.kitPart;});
   if(singles.length){
