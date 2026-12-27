@@ -958,7 +958,13 @@ function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSear
 function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
 // "Top rated": most sold on eBay, only from sellers with 99%+ positive feedback. Every number comes from eBay, never filled in.
 var TOP_SOLD=50,infoRun=0;
-function isTop(r){var i=r.info;return !!i&&r.fit==='match'&&!r.isUsed&&i.stock!=='OUT'&&i.pct>=99&&i.score>=1000&&i.sold>=TOP_SOLD&&!(i.reviews>=3&&i.stars<4);}
+// Discs and pads sold together, or a filter in a kit, is not a fair pick for someone who asked for one of them
+function isBundle(title,part){
+  var t=String(title||''),pad=/\bpads?\b/i.test(part),disc=/\bdis[ck]s?\b/i.test(part);
+  if(pad!==disc&&(/\bdis[ck]s?\b[^,]{0,14}?(\band\b|&|\+|\bwith\b|\/|,)[^,]{0,14}?\bpads?\b/i.test(t)||/\bpads?\b[^,]{0,14}?(\band\b|&|\+|\bwith\b|\/|,)[^,]{0,14}?\bdis[ck]s?\b/i.test(t)||/\bdis[ck]s\b.*\bpads?\b|\bpads?\b.*\bdis[ck]s\b/i.test(t)))return true;
+  return isFilterPart(part)&&/\bkit\b|\bservice\b/i.test(t);
+}
+function isTop(r){var i=r.info;return !!i&&!isBundle(r.partTitle,r.part)&&r.fit==='match'&&!r.isUsed&&i.stock!=='OUT'&&i.pct>=99&&i.score>=1000&&i.sold>=TOP_SOLD&&!(i.reviews>=3&&i.stars<4);}
 function infoText(i){
   if(!i)return '';
   var t=[];
