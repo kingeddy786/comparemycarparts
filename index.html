@@ -231,6 +231,13 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .cats-lbl{font-family:'Nunito',sans-serif;font-weight:900;font-size:.72rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.85);text-align:center;margin-bottom:10px;}
 .cats-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
 .catb{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.2);border-radius:14px;padding:14px 4px 12px;text-align:center;cursor:pointer;transition:border-color .2s,transform .2s,background .2s;text-decoration:none;color:inherit;display:flex;flex-direction:column;justify-content:center;align-items:center;height:90px;backdrop-filter:blur(8px);}
+.catb{font-family:inherit;width:100%;}.catb.on{border-color:var(--ye);background:rgba(255,255,255,.26);}
+.catp{background:#fff;color:var(--dk);border-radius:14px;padding:16px;margin-top:10px;text-align:left;scroll-margin:80px;}
+.catp h3{font-family:'Nunito',sans-serif;font-weight:900;font-size:1.1rem;}
+.catp h4{font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;color:#4A5876;margin:14px 0 7px;}
+.catl{display:flex;flex-wrap:wrap;gap:8px;}
+.catl button{font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;line-height:1.2;padding:12px 13px;border:1.5px solid #C8D6F0;border-radius:10px;background:#fff;color:var(--bl);cursor:pointer;}
+.catl button:hover,.catl button:focus-visible{border-color:var(--bl);background:#F0F5FF;}
 .catb:hover{border-color:var(--ye);transform:translateY(-2px);background:rgba(255,255,255,.22);}
 .catb:hover .ci{transform:scale(1.1);}
 .catb .ci{display:flex;align-items:center;justify-content:center;margin-bottom:8px;line-height:1;height:40px;transition:transform .2s;}
@@ -447,6 +454,7 @@ footer nav{background:transparent !important;position:static !important;box-shad
     <div class="cats">
       <div class="cats-lbl">Or browse by category</div>
       <div class="cats-grid" id="catGrid"></div>
+      <div class="catp" id="catPanel" hidden></div>
     </div>
   </div>
 </section>
@@ -533,35 +541,64 @@ var currentFilter='new',currentSide='',shownPart='';
 var currentSort = 'best';
 var typedPart = '';
 var scanTimer = null;
+var wantPart = false;
 var hiddenCount = 0;
-var PARTS = [
-  {n:'Front Brake Pads',c:'Brakes',i:'🛑'},{n:'Rear Brake Pads',c:'Brakes',i:'🛑'},
-  {n:'Front Brake Discs',c:'Brakes',i:'🛑'},{n:'Rear Brake Discs',c:'Brakes',i:'🛑'},
-  {n:'Brake Caliper',c:'Brakes',i:'🛑'},{n:'ABS Sensor',c:'Brakes',i:'🛑'},
-  {n:'Clutch Kit',c:'Clutch',i:'⚙️'},{n:'Clutch Plate',c:'Clutch',i:'⚙️'},
-  {n:'Dual Mass Flywheel',c:'Clutch',i:'⚙️'},
-  {n:'Oil Filter',c:'Engine',i:'🔧'},{n:'Air Filter',c:'Engine',i:'🔧'},
-  {n:'Fuel Filter',c:'Engine',i:'🔧'},{n:'Cabin Filter',c:'Engine',i:'🔧'},
-  {n:'Spark Plugs',c:'Engine',i:'🔧'},{n:'Glow Plugs',c:'Engine',i:'🔧'},
-  {n:'Timing Belt Kit',c:'Engine',i:'🔧'},{n:'Water Pump',c:'Engine',i:'🔧'},
-  {n:'Thermostat',c:'Engine',i:'🔧'},{n:'Engine Oil 5W-30',c:'Engine',i:'🔧'},
-  {n:'Alternator',c:'Engine',i:'🔧'},{n:'Starter Motor',c:'Engine',i:'🔧'},
-  {n:'Front Shock Absorber',c:'Suspension',i:'🚗'},{n:'Rear Shock Absorber',c:'Suspension',i:'🚗'},
-  {n:'Front Coil Spring',c:'Suspension',i:'🚗'},{n:'Wishbone',c:'Suspension',i:'🚗'},
-  {n:'Anti Roll Bar Link',c:'Suspension',i:'🚗'},{n:'Tie Rod End',c:'Suspension',i:'🚗'},
-  {n:'Wheel Bearing',c:'Suspension',i:'🚗'},
-  {n:'Catalytic Converter',c:'Exhaust',i:'💨'},{n:'DPF Filter',c:'Exhaust',i:'💨'},
-  {n:'Rear Silencer',c:'Exhaust',i:'💨'},{n:'Flexi Pipe',c:'Exhaust',i:'💨'},
-  {n:'Car Battery',c:'Electrical',i:'🔋'},{n:'Headlight Bulb H7',c:'Electrical',i:'🔋'},
-  {n:'Wiper Blades',c:'Electrical',i:'🔋'},
-  {n:'Air Con Compressor',c:'Air Con',i:'❄️'},{n:'Radiator',c:'Air Con',i:'❄️'},
-  {n:'Radiator Fan',c:'Air Con',i:'❄️'},
-  {n:'Door Mirror',c:'Body',i:'🚙'},{n:'Front Bumper',c:'Body',i:'🚙'},
-  {n:'Bonnet',c:'Body',i:'🚙'},{n:'Headlight',c:'Body',i:'🚙'},
-  {n:'Engine Oil 5W-40',c:'Oils',i:'💧'},{n:'Brake Fluid',c:'Oils',i:'💧'},{n:'Coolant Antifreeze',c:'Oils',i:'💧'},
-  {n:'Front Wiper Blades',c:'Wipers',i:'🔵'},{n:'Rear Wiper Blade',c:'Wipers',i:'🔵'},
-  {n:'Headlight Bulb H4',c:'Lights',i:'💡'},{n:'Fog Light Bulb',c:'Lights',i:'💡'}
+// Every part we list, by section. The section buttons, the panel under them and the search suggestions all come from here.
+var CATALOG = [
+  {k:'brakes',n:'Brakes',t:'Brakes',i:'🛑',g:[
+    ['Pads and discs',['Front Brake Pads','Rear Brake Pads','Front Brake Discs','Rear Brake Discs','Brake Pad Wear Sensor','Brake Pad Fitting Kit','Brake Backing Plate']],
+    ['Calipers and hoses',['Front Brake Caliper','Rear Brake Caliper','Brake Caliper Repair Kit','Brake Caliper Carrier','Brake Hose','Brake Master Cylinder','Brake Servo','Brake Fluid']],
+    ['Drums and handbrake',['Brake Shoes','Brake Drum','Wheel Cylinder','Handbrake Cable']],
+    ['ABS and switches',['ABS Sensor','ABS Ring','ABS Pump','Brake Light Switch']]]},
+  {k:'suspension',n:'Suspension',t:'Suspension and steering',i:'🚗',g:[
+    ['Shock absorbers',['Front Shock Absorber','Rear Shock Absorber','Strut Mount','Shock Absorber Dust Cover Kit']],
+    ['Springs',['Front Coil Spring','Rear Coil Spring','Air Spring','Leaf Spring']],
+    ['Arms, links and bushes',['Wishbone','Control Arm','Ball Joint','Wishbone Bush','Anti Roll Bar Link','Anti Roll Bar Bush','Rear Axle Bush']],
+    ['Wheel bearings and hubs',['Front Wheel Bearing','Rear Wheel Bearing','Wheel Hub']],
+    ['Steering',['Track Rod End','Inner Track Rod','Steering Rack','Steering Rack Boot','Power Steering Pump','Power Steering Fluid']]]},
+  {k:'engine',n:'Engine',t:'Engine',i:'🔧',g:[
+    ['Belts and chains',['Timing Belt Kit','Timing Chain Kit','Auxiliary Belt','Auxiliary Belt Tensioner','Crankshaft Pulley']],
+    ['Cooling',['Water Pump','Thermostat','Radiator','Radiator Fan','Coolant Hose','Expansion Tank','Expansion Tank Cap','Oil Cooler']],
+    ['Gaskets and mounts',['Head Gasket','Rocker Cover Gasket','Sump','Crankshaft Seal','Engine Mount','Gearbox Mount']],
+    ['Ignition and sensors',['Ignition Coil','Crankshaft Sensor','Camshaft Sensor','Coolant Temperature Sensor','MAP Sensor','Knock Sensor','Oil Pressure Switch']],
+    ['Fuel, air and turbo',['Fuel Pump','Fuel Injector','Throttle Body','Air Flow Meter','Turbocharger','Turbo Hose','Intercooler']]]},
+  {k:'service',n:'Service',t:'Service parts',i:'🔧',g:[
+    ['Filters',['Service Kit','Oil Filter','Air Filter','Cabin Filter','Fuel Filter']],
+    ['Plugs and oil',['Spark Plugs','Glow Plugs','Sump Plug','Engine Oil 5W-30','Engine Oil 5W-40']]]},
+  {k:'clutch',n:'Clutch',t:'Clutch, gearbox and driveshafts',i:'⚙️',g:[
+    ['Clutch',['Clutch Kit','Clutch Plate','Dual Mass Flywheel','Clutch Slave Cylinder','Clutch Master Cylinder','Clutch Release Bearing','Clutch Cable']],
+    ['Gearbox',['Gearbox Mount','Automatic Gearbox Filter','Gear Linkage']],
+    ['Driveshafts',['Driveshaft','CV Joint','CV Boot Kit','Driveshaft Seal']]]},
+  {k:'exhaust',n:'Exhaust',t:'Exhaust and emissions',i:'💨',g:[
+    ['Exhaust',['Catalytic Converter','DPF Filter','Exhaust Front Pipe','Centre Silencer','Rear Silencer','Flexi Pipe','Exhaust Manifold']],
+    ['Fittings',['Exhaust Gasket','Exhaust Clamp','Exhaust Mount']],
+    ['Emissions',['Lambda Sensor','EGR Valve','EGR Cooler','NOx Sensor','DPF Pressure Sensor','AdBlue']]]},
+  {k:'electrical',n:'Electrical',t:'Electrical',i:'🔋',g:[
+    ['Starting and charging',['Car Battery','Alternator','Starter Motor']],
+    ['Windows and locks',['Window Regulator','Window Switch','Door Lock Actuator','Ignition Switch']],
+    ['Sensors and controls',['Parking Sensor','Indicator Stalk','Horn','Tyre Pressure Sensor']]]},
+  {k:'aircon',n:'Air Con',t:'Air con and heating',i:'❄️',g:[
+    ['Air con',['Air Con Compressor','Air Con Condenser','Air Con Pressure Switch','Cabin Filter']],
+    ['Heating',['Heater Matrix','Heater Blower Motor','Heater Resistor']]]},
+  {k:'body',n:'Body',t:'Body',i:'🚙',g:[
+    ['Mirrors',['Door Mirror','Mirror Glass','Mirror Cover']],
+    ['Panels',['Front Bumper','Rear Bumper','Bonnet','Front Wing','Front Grille','Wheel Arch Liner','Engine Undertray']],
+    ['Doors and boot',['Door Handle','Boot Struts','Bonnet Struts','Door Hinge','Boot Lock']],
+    ['Outside extras',['Mud Flaps','Wheel Trims','Towbar']]]},
+  {k:'oils',n:'Oils',t:'Oils and fluids',i:'💧',g:[
+    ['Engine oil',['Engine Oil 0W-20','Engine Oil 0W-30','Engine Oil 5W-30','Engine Oil 5W-40','Engine Oil 10W-40']],
+    ['Other fluids',['Coolant Antifreeze','Brake Fluid','Power Steering Fluid','Gearbox Oil','AdBlue','Screenwash']]]},
+  {k:'wipers',n:'Wipers',t:'Wipers and washers',i:'🔵',g:[
+    ['Wipers',['Front Wiper Blades','Rear Wiper Blade','Front Wiper Arm','Rear Wiper Arm','Wiper Motor','Wiper Linkage']],
+    ['Washers',['Washer Pump','Washer Jet','Washer Bottle']]]},
+  {k:'lights',n:'Lights',t:'Lights and bulbs',i:'💡',g:[
+    ['Light units',['Headlight','Rear Light','Front Fog Light','Side Indicator','Number Plate Light']],
+    ['Bulbs',['Headlight Bulb H7','Headlight Bulb H4','Headlight Bulb H1','Headlight Bulb H11','Fog Light Bulb','Brake Light Bulb','Indicator Bulb']]]}
 ];
+var PARTS = [];
+CATALOG.forEach(function(c){c.g.forEach(function(g){g[1].forEach(function(n){
+  if(!PARTS.some(function(p){return p.n===n;}))PARTS.push({n:n,c:c.n,i:c.i});
+});});});
 var ICONS = {
   brakes: '<svg viewBox="0 0 64 64"><circle cx="28" cy="32" r="22" fill="#E0E0E0"/><circle cx="28" cy="32" r="14" fill="#D32F2F"/><circle cx="28" cy="32" r="5" fill="#424242"/></svg>',
   clutch: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#212121"/><circle cx="32" cy="32" r="22" fill="#FF9800"/><circle cx="32" cy="32" r="10" fill="#212121"/><circle cx="32" cy="32" r="5" fill="#FFD100"/></svg>',
@@ -576,20 +613,6 @@ var ICONS = {
   wipers: '<svg viewBox="0 0 64 64"><line x1="32" y1="54" x2="48" y2="14" stroke="#212121" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="54" r="5.5" fill="#212121"/></svg>',
   lights: '<svg viewBox="0 0 64 64"><ellipse cx="26" cy="32" rx="20" ry="16" fill="#FFEB3B"/><ellipse cx="26" cy="32" rx="14" ry="11" fill="#FFFFFF"/><ellipse cx="26" cy="32" rx="4" ry="3" fill="#FF6F00"/></svg>'
 };
-var CATS = [
-  {k:'brakes',n:'Brakes',q:'Front Brake Pads'},
-  {k:'clutch',n:'Clutch',q:'Clutch Kit'},
-  {k:'engine',n:'Engine',q:'Oil Filter'},
-  {k:'service',n:'Service',q:'Service'},
-  {k:'suspension',n:'Suspension',q:'Front Shock Absorber'},
-  {k:'exhaust',n:'Exhaust',q:'Rear Silencer'},
-  {k:'electrical',n:'Electrical',q:'Car Battery'},
-  {k:'aircon',n:'Air Con',q:'Air Con Compressor'},
-  {k:'body',n:'Body',q:'Door Mirror'},
-  {k:'oils',n:'Oils',q:'Engine Oil 5W-30'},
-  {k:'wipers',n:'Wipers',q:'Front Wiper Blades'},
-  {k:'lights',n:'Lights',q:'Headlight Bulb H7'}
-];
 // === SCAN ANIMATION: only your 11 real affiliate partners ===
 var SCAN_SUPS = [
   {n:'eBay'},{n:'GSF Car Parts'},{n:'Amazon'},{n:'Demon Tweeks'},
@@ -646,8 +669,8 @@ var SUP_INFO = {
     var sp = document.getElementById('supPills');
     if(!cg||!sp){setTimeout(render,10);return;}
     var ch='';
-    CATS.forEach(function(c){
-      ch+='<a class="catb" href="javascript:void(0)" rel="nofollow" onclick="pickCat(\''+c.q+'\');return false"><span class="ci">'+ICONS[c.k]+'</span><div class="cn">'+c.n+'</div></a>';
+    CATALOG.forEach(function(c){
+      ch+='<button type="button" class="catb" id="cb-'+c.k+'" aria-expanded="false" aria-controls="catPanel" onclick="openCat(\''+c.k+'\')"><span class="ci">'+ICONS[c.k]+'</span><span class="cn">'+c.n+'</span></button>';
     });
     cg.innerHTML=ch;
     var ph='';
@@ -717,7 +740,8 @@ function applyVehicle(v){
   document.getElementById('vcBox').classList.add('show');
   document.getElementById('plateRow').style.display='none';
   document.getElementById('orDiv').style.display='none';
-  document.getElementById('partIn').focus();
+  if(wantPart&&document.getElementById('partIn').value.trim())doSearch(); // they chose a part before typing the reg
+  else document.getElementById('partIn').focus();
 }
 function resetV(){
   vehicle=null;clearDvlaMsg();
@@ -732,7 +756,8 @@ function resetV(){
 function showAC(q){
   if(!q||q.length<2){closeAC();return;}
   var ql=fixSpelling(q).toLowerCase();
-  var matches=PARTS.filter(function(p){return p.n.toLowerCase().includes(ql);}).slice(0,8);
+  var words=ql.split(/\s+/).filter(Boolean),other=sameWords(ql).toLowerCase();
+  var matches=PARTS.filter(function(p){var n=p.n.toLowerCase();return n.includes(ql)||words.every(function(w){return n.includes(w);})||(other!==ql&&sameWords(n).toLowerCase().includes(other));}).slice(0,12);
   if(!matches.length){closeAC();return;}
   var bycat={};
   matches.forEach(function(p){if(!bycat[p.c])bycat[p.c]=[];bycat[p.c].push(p);});
@@ -749,9 +774,19 @@ function showAC(q){
 }
 function selAC(name){document.getElementById('partIn').value=name;closeAC();doSearch();}
 function closeAC(){var d=document.getElementById('acDrop');if(d)d.classList.remove('open');}
+function openCat(k){
+  var box=document.getElementById('catPanel'),btn=document.getElementById('cb-'+k),same=btn.classList.contains('on');
+  document.querySelectorAll('.catb.on').forEach(function(b){b.classList.remove('on');b.setAttribute('aria-expanded','false');});
+  if(same){box.hidden=true;return;}
+  btn.classList.add('on');btn.setAttribute('aria-expanded','true');
+  var c=CATALOG.filter(function(x){return x.k===k;})[0];
+  box.innerHTML='<h3>'+c.t+'</h3>'+c.g.map(function(g){
+    return '<h4>'+g[0]+'</h4><div class="catl">'+g[1].map(function(n){return '<button type="button" onclick="pickCat(\''+n+'\')">'+n+'</button>';}).join('')+'</div>';
+  }).join('');
+  box.hidden=false;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 function pickCat(name){
-  if(!vehicle){shakePlate();return;}
-  if(name==='Service')name='Service kit';
   document.getElementById('partIn').value=name;
   doSearch();
 }
@@ -764,8 +799,8 @@ async function doSearch(){
   if(fixed.toLowerCase()!==part.toLowerCase()){typedPart=part;part=fixed;document.getElementById('partIn').value=part;}
   var tyre=isTyreSearch(part);
   if(tyre&&tyreSizes(part).length&&!/\bt[iy]res?\b/i.test(part)){part+=' tyres';document.getElementById('partIn').value=part;}
-  if(!vehicle&&!tyre&&detectSearchType(part)!=='partnumber'){showDvlaErr('Enter your reg first, so we can match the part to your car. If you have a part number, type that instead. No reg needed.');shakePlate();return;}
-  clearDvlaMsg();
+  if(!vehicle&&!tyre&&detectSearchType(part)!=='partnumber'){showDvlaErr('Enter your reg first, so we can match the part to your car. If you have a part number, type that instead. No reg needed.');wantPart=true;shakePlate();return;}
+  wantPart=false;clearDvlaMsg();
   document.getElementById('resultsZone').style.display='none';
   var scanZone=document.getElementById('scanZone');
   if(tyre&&!tyreSizes(part).length){if(scanTimer)clearInterval(scanTimer);scanZone.style.display='none';showResults(theCar(),part,{items:[]});return;} // ask for the size first
@@ -1102,7 +1137,7 @@ async function fetchGsf(part,v,mainItems){
 }
 async function fetchResults(part){
   var searchType=detectSearchType(part);
-  var ebayUrl=WORKER_URL+'/ebay?part='+encodeURIComponent(searchType==='partnumber'?part.replace(/\s+/g,''):part)+'&vehicle='+encodeURIComponent(searchType==='partnumber'?'':theCar().name)+'&type='+searchType+(searchType==='partnumber'||isUniversalPart(part)?'':'&top=1&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', ')));
+  var ebayUrl=WORKER_URL+'/ebay?part='+encodeURIComponent(searchType==='partnumber'?part.replace(/\s+/g,''):part)+'&vehicle='+encodeURIComponent(searchType==='partnumber'?'':theCar().name)+'&type='+searchType+(hasBits(part)?'&more=1':'')+(searchType==='partnumber'||isUniversalPart(part)?'':'&top=1&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', ')));
   if(isTyreSearch(part)){
     try{var dt=await (await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(tyreQuery(part))+'&vehicle=&type=name')).json();return {items:dt.items||[]};}catch(e){return {items:[]};}
   }
@@ -1169,16 +1204,50 @@ var WRONG_NOUNS = [
   'boot','rubber boot','tester','puller'
 ];
 var POSITION_WORDS = ['front','rear','left','right','near','off','side','upper','lower','inner','outer','o/s','n/s','genuine','new','used','x','for','fits','the','and','with'];
+// The trade has several names for the same part. Both the search and the title are put into one wording before they are compared.
+var SAME=[[/\b(suspension |shock absorber )?top (strut )?mount(ing)?s?\b|\bstrut (support )?(top )?(mount(ing)?s?|bearing)\b|\bshock absorber mount(ing)?s?\b/gi,'strut mount'],[/\b(trailing arm|axle beam|rear axle|axle) (mount(ing)? |beam )?bush(es|ings?)?\b/gi,'axle bush'],[/\b(radiator|coolant|water) (coolant )?(hose|pipe)s?\b/gi,'coolant hose'],[/\b(diesel )?particulate filter\b/gi,'dpf filter'],[/\bexhaust (rubber )?(hanger|mount(ing)?|rubber)s?\b/gi,'exhaust mount'],[/\bdoor (lock|latch) (mechanism|actuator|motor|solenoid|module|catch|latch)\b/gi,'door lock actuator'],[/\b(tailgate|boot ?lid|boot) (door )?(lock|latch|catch)\b/gi,'boot lock'],[/\b(heater |blower )?(fan )?(blower )?(motor )?(fan )?resist[oe]rs?\b/gi,'heater resistor'],[/\b(side|wing) (indicator|repeater|marker)s?( lamp| light)?s?\b|\bindicator repeater\b/gi,'siderepeater'],
+  [/\b(tie|track)[ -]?rods?\b/gi,'track rod'],[/\b(stabili[sz]er|sway ?bar|anti[ -]?roll ?bar|arb)[ -]*(drop )?(links?|link rods?|rods?\/struts?)\b|\bdrop links?\b/gi,'anti roll bar link'],
+  [/\b(stabili[sz]er|sway ?bar|arb)[ -]*bush/gi,'anti roll bar bush'],[/\bdrive ?shafts?\b/gi,'driveshaft'],[/\b(a\/c|ac|air[ -]?con|aircon|air conditioning)\b/gi,'air con'],
+  [/\b(control|suspension|track control) arms?\b/gi,'control arm wishbone'],[/\bwishbones?\b/gi,'wishbone control arm'],[/\b(splash|dust) (shield|panel|guard|plate)s?\b|\bback ?plates?\b/gi,'backing plate'],
+  [/\b(cv )?(boot|gaiter)s?\b/gi,'$&  boot'],[/\b(mass )?air ?flow (mass )?(sensor|meter)s?\b|\bmaf( sensor)?\b|\bair mass (sensor|meter)\b/gi,'air flow meter'],[/\b(o2|oxygen|lambda) (sensor|probe)s?\b/gi,'lambda sensor'],
+  [/\bcrank(shaft)?( position)? sensor/gi,'crankshaft sensor'],[/\bcam(shaft)?( position)? sensor/gi,'camshaft sensor'],[/\b(tail ?light|rear lamp|rear tail light|tail lamp)s?\b/gi,'rear light'],[/\bheadlamps?\b/gi,'headlight'],
+  [/\bfog ?lamps?\b|\bfoglights?\b/gi,'fog light'],[/\b(number|licen[cs]e) plate (light|lamp)s?\b/gi,'number plate light'],[/\b(tailgate|boot ?lid|boot) (gas )?(struts?|springs?|supports?)\b/gi,'boot struts'],[/\bbonnet (gas )?(struts?|springs?|supports?)\b/gi,'bonnet struts'],
+  [/\b(blower|heater) (blower |fan )?(motor|fan)\b/gi,'heater blower motor'],[/\b(coil pack|ignition coil pack)s?\b/gi,'ignition coil'],[/\b(cylinder )?head gasket/gi,'head gasket'],[/\b(cam|valve|rocker) cover gasket/gi,'rocker cover gasket'],
+  [/\bturbos?\b(?= (hose|pipe|boost))|\bboost (hose|pipe)\b|\bintercooler (hose|pipe)\b/gi,'turbo hose'],[/\b(aux|auxiliary|v[- ]?ribbed|serpentine|fan|drive|alternator) belts?\b/gi,'auxiliary belt'],[/\b(coolant|header) (expansion |header )?tank\b/gi,'expansion tank'],
+  [/\bcoolant (temp|temperature) (sensor|sender|switch)\b|\bwater temp(erature)? sensor\b/gi,'coolant temperature sensor'],[/\b(front|centre|center|middle) (exhaust )?(box|silencer)\b/gi,'$1 silencer'],[/\bcent(er|re)|\bmiddle\b/gi,'centre'],[/\btow ?bars?\b/gi,'towbar'],[/\bmud ?flaps?\b|\bmud ?guards?\b/gi,'mud flaps'],
+  [/\b(wheel arch|inner wing|arch) (inner )?(liner|lining|splash ?guard|cover)s?\b/gi,'wheel arch liner'],[/\b(engine )?under ?(tray|cover|shield)s?\b|\bsplash ?tray\b/gi,'engine undertray'],[/\b(wheel trims?|hub ?caps?)\b/gi,'wheel trims'],[/\bhand ?brake\b|\bparking brake\b/gi,'handbrake'],
+  [/\b(tpms|tyre pressure)( monitor(ing)?)?( system)?( valve)?( sensor)?s?\b/gi,'tyre pressure sensor'],[/\bpdc\b/gi,'parking sensor'],[/\bturbo\b(?! hose)/gi,'turbocharger'],[/\bscreen ?wash\b/gi,'screenwash'],[/\bwasher (bottle|tank|reservoir)\b/gi,'washer bottle'],[/\bwasher (jet|nozzle)s?\b/gi,'washer jet']];
+function sameWords(t){return SAME.reduce(function(s,r){return s.replace(r[0],r[1]);},String(t||''));}
+// Little bits that name the part you searched for but aren't it: [search, titles to hide]
+var BITS=[[/mount\b/i,/\bbolts?\b|\binserts?\b|\bscrews?\b|\btool\b|\bbracket\b/i],[/turbocharger/i,/\b(cartridge|core|chra|actuator|gasket|hose|pipe|vane|wheel|solenoid|repair|rebuild|vacuum|boost|elbow|muffler|oil (feed|line)|bolts?|studs?)\b/i],
+  [/steering rack/i,/\b(bush(es)?|clamp|bolts?|mounts?|seals?|repair|ends?|arm)\b/i],[/power steering pump/i,/\b(pulley|seal|repair|hose|pipe|belt|bracket|reservoir)\b/i],[/caliper$/i,/\b(paint|covers?|repair|seals?|pistons?|sliders?|slide|pins?|bolts?|carrier|bracket|bleed|nipple|spring|clips?|tool|wind|decals?|stickers?|guide|kit)\b/i],
+  [/ignition coil$/i,/\b(connector|plug|lead|removal|puller|repair|bolts?|boots?|wiring|loom|harness)\b/i],[/inner track rod/i,/\bends?\b|\bboot\b|\btool\b/i],[/track rod end/i,/\bboot\b|\btool\b|\bsplitter\b|\bnuts?\b/i],
+  [/^driveshaft$/i,/\b(seal|boot|bolts?|nuts?|gaiter|joint|clips?|bearing|tool|ring|flange|circlip|damper)\b/i],[/cv joint/i,/\b(boot|gaiter)\b(?!.*joint)|\bgrease\b|\bclips?\b/i],[/^radiator$/i,/\b(fan|hose|cap|mount|bracket|bush|support|grille|panel|deflector|sensor|switch|pipe|plug|cowl|shroud|bung|sealant|leak|flush|heater)\b/i],
+  [/intercooler$/i,/\b(hose|pipe|seal|clip|mount|bracket|gasket|o ?ring)\b/i],[/condenser/i,/\b(fan|pipe|seal|bracket)\b/i],[/air con compressor/i,/\b(clutch|pulley|valve|seal|oil|belt|bearing|coil)\b/i],[/window regulator/i,/\b(clips?|repair|rollers?|sliders?|switch|button)\b/i],
+  [/window switch/i,/\b(cover|caps?|buttons?|trim|repair)\b/i],[/throttle body/i,/\b(gasket|cleaner|repair|gears?|motor|spacer|adapter)\b/i],[/egr valve/i,/\b(gasket|cleaner|blank(ing)?|delete|cooler|pipe|seal|removal|repair)\b/i],[/egr cooler/i,/\b(gasket|bypass|delete|blank(ing)?|seal|hose|pipe)\b/i],
+  [/^sump$/i,/\b(plug|gasket|seal|washer|bolts?|guard|sensor|pump|sealant|tool|repair)\b/i],[/door handle/i,/\b(covers?|bowls?|protect\w*|caps?|repair|cable|spring|trim|carrier|film|sticker|microswitch|seal|gasket)\b/i],[/^headlight$/i,/\b(bulbs?|ballast|module|bracket|covers?|lens|repair|switch|washer|tabs?|restor\w*|film|adjust\w*|motor|ecu|control|protect\w*|eyebrows?|led strip|housing|seal|cap)\b/i],
+  [/^rear light$/i,/\b(bulbs?|holder|tint|film|switch|seal|gasket|cover|bung|guard|wiring|reflector|brake pads?)\b/i],[/fog light$/i,/\b(bulbs?|grille?s?|cover|surround|trim|bezel|switch|bracket|wiring|loom|harness|film)\b/i],[/boot struts|bonnet struts/i,/\b(pins?|clips?|ball|brackets?)\b/i],[/wiper motor/i,/\b(gear|cover|cap|repair|grommet)\b/i],
+  [/wiper arm/i,/\b(caps?|covers?|nuts?|puller|removal|motor|blades? only)\b/i],[/^bonnet$/i,/\b(struts?|catch|latch|cable|badge|bra|lifter|lifters|deflector|seal|hinges?|release|stay|rod|vents?|insulation|liner|protector|pins?|lock|grille|emblem|scoop|sticker|mount|handle|lever|clips?|trim|gas|support|rubber|wrap)\b/i],
+  [/front wing$/i,/\b(mirror|liner|splash|bracket|badge|trim|indicator|repeater|bolts?|clips?|arch|moulding|decals?|protector|vents?|grille|seal|support|sticker|cover|repair)\b/i],[/grille$/i,/\b(badge|clips?|emblem|bracket|sticker|speaker|shutter|motor|heater|fog)\b/i],[/mirror cover/i,/\b(glass|complete|heated|electric)\b/i],
+  [/alternator$/i,/\b(pulley|belt|regulator|brushes?|bracket|bolts?|bearings?|repair|rectifier|diode|cable|plug|tool)\b/i],[/starter motor/i,/\b(solenoid|brushes?|bolts?|repair|relay|button|bendix|gear)\b/i],[/fuel pump/i,/\b(relay|seal|gasket|o ?ring|ring|tool|bolts?|strainer|follower|cam|fuse|clips?|cover|repair|module only|connector)\b/i],
+  [/fuel injector/i,/\b(seals?|washers?|cleaner|clamps?|bolts?|puller|removal|tool|o ?rings?|leak|pipe|connector|repair|clips?|line|return)\b/i],[/auxiliary belt$/i,/\b(tensioner|pulley|idler|tool|cover)\b/i],[/oil cooler/i,/\b(hose|pipe|seal|gasket|o ?ring)\b/i],[/water pump/i,/\b(gasket only|washer|bolts?|tool)\b/i],[/heater matrix/i,/\b(pipes?|hose|seal|o ?rings?|clamps?|cover|repair)\b/i],[/wheel hub/i,/\b(caps?|covers?|trims?|centre|spacers?|rings?|nuts?|bolts?|puller|tool|locating)\b/i],
+  [/towbar/i,/\b(cover|lock|bike|carrier|sticker|cap|tow ?ball|bolts?|bumper|protector|module|socket|plug)\b/i],[/(wishbone|control arm)( wishbone)?( control arm)?$/i,/\b(bush(es|ings?)?|bolts?|tool|bracket|spreader|ball joint only|camber)\b/i],[/parking sensor/i,/\b(holders?|rings?|brackets?|clips?|retainers?|wiring|loom|harness|module|caps?|trim|connector|control)\b/i],
+  [/brake light switch/i,/\bconnector\b/i],[/handbrake cable/i,/\b(clip|gaiter|repair|bracket|bracket)\b/i],[/expansion tank$/i,/\b(caps?|hose|pipe|sensor|bolt|clip|grommet)\b/i],[/expansion tank cap/i,/\bhose\b/i],[/washer pump/i,/\bgrommets?\b(?!.*pump)|\bpressure\b/i],[/tyre pressure sensor/i,/\b(gauge|tool|inflator|caps?)\b/i]];
+function partKey(p){return sameWords(String(p||'').toLowerCase()).toLowerCase().replace(/s\b/g,'').replace(/\s+/g,' ').trim();}
+function isListedPart(p){var k=partKey(p);return PARTS.some(function(x){return (x.key=x.key||partKey(x.n))===k;});}
+// The cheapest listings for these parts are mostly bolts and bits, so ask for a longer list to check
+function hasBits(part){return isListedPart(part)&&BITS.some(function(b){return b[0].test(part);});}
+function isBit(title,part){return BITS.some(function(b){return b[0].test(part)&&!b[1].test(part)&&b[1].test(title);});}
 function coreNouns(partName){
   return partName.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/)
-    .filter(function(w){return w.length>2 && POSITION_WORDS.indexOf(w)===-1;});
+    .filter(function(w){return (w.length>2||w==='cv'||/^h\d$/.test(w)) && POSITION_WORDS.indexOf(w)===-1;});
 }
 // Engine oil: the grade must match exactly, and bike, garden and gearbox oils are never right
 function oilGrades(t){var out=[],re=/(?:^|[^\d])(\d{1,2})\s?w\s?[-\/]?\s?(\d{2})(?!\d)/gi,m;while((m=re.exec(String(t||''))))out.push(m[1]+'w'+m[2]);return out;}
 function isOilPart(p){return /\boil\b/i.test(p)&&oilGrades(p).length>0;}
 // Parts that wear out are only worth buying new
 function isWearPart(p){return /\bbrake (pad|dis[ck]|shoe)s?\b|\b(oil|air|cabin|pollen|fuel) filters?\b|\b(spark|glow) ?plugs?\b|\bwiper blades?\b|\b(timing|cam|drive|fan|aux|auxiliary|alternator) belts?\b|\bclutch (kit|plate|disc)s?\b/i.test(p)&&!/housing|box|sensor|lead|cable|socket|tool|cover|cap\b|carrier|bracket/i.test(p);}
-function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
+function isFluidPart(p){return (isOilPart(p)||/engine oil|gearbox oil|adblue|screen ?wash|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
 // Whole bumpers, not the crash bar behind it, the lip under it, or brackets, guards and trims.
 // "Bumper kit with grilles" is still a bumper, so anything after with, + or & doesn't count against it.
 var BUMPER_BIT=/reinforc|crash ?(bar|beam)|impact ?(bar|beam)|\bbeam\b|cross ?member|\bcarrier\b|slam panel|\blips?\b|splitter|spoiler|valance|diffuser|deflector|under ?tray|\bskirt\b|\bguards?\b|protector|protection|\bmount(s|ings?)?\b|brackets?|\bclips?\b|\bbolts?\b|\btrims?\b|surrounds?|\bstrips?\b|mould(ing)?s?\b|\bcorner\b|\binserts?\b|\btow(ing)?\b|sticker|badge|\bsensors?\b|absorber|\bfoam\b|\bgrill(e|es|s)?\b|\bvents?\b|\bsupports?\b|repair/i;
@@ -1210,7 +1279,7 @@ function isMirrorBit(title){
   return MIRROR_BIT.test(t);
 }
 // Mirrors and shock absorbers are sold by side. UK cars: left is the passenger side, right is the driver's side.
-function isShockSearch(p){return /\bshocks?\b|\bstruts?\b/i.test(p)&&!/mount|bearing|boot|cover|bump|spring|bush|brace|bolt|top/i.test(p);}
+function isShockSearch(p){return /\bshocks?\b|\bstruts?\b/i.test(p)&&!/mount|bearing|boot|bonnet|tailgate|cover|bump|spring|bush|brace|bolt|top/i.test(p);}
 function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p);}
 function mirrorSide(title){
   var t=String(title||'').replace(/\b(left|right)[ -]hand[ -]drive\b|\b[lr]hd\b/gi,' ');
@@ -1235,13 +1304,15 @@ function isRelevantResult(title, partName){
     if(/\bkits?\b/i.test(title||'')){partName='Clutch Kit';title=clutchKitTitle(title);}
   }
   if(isOilPart(partName))return oilGrades(title).indexOf(oilGrades(partName)[0])!==-1&&!/motor ?cycle|motor ?bike|\bmoto\b|\b[24]t\b|\b(2|4|two|four)[ -]?stroke|scooter|marine|outboard|mower|garden|tractor|gear ?(box)? ?oil|transmission|fork oil|\bused\b|empty|sticker/i.test(title||'');
-  var t = ' ' + (title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
+  var plain=isListedPart(partName);
+  if(plain&&isBit(title||'',partName))return false;
+  var t = ' ' + (plain?sameWords(title):title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
   // splash guards, backing plates and disc screws are not brake discs
   var NOT_DISC=/\bsp?l?ash\b|\bpanels?\b|shield|\bguards?\b|back(ing)? ?plate|dust (cover|plate|cap)|\b(screws?|bolts?)\b|\bdisc lock/i;
   if(/\bbrake discs?\b/i.test(partName)&&NOT_DISC.test(title||'')&&!NOT_DISC.test(partName))return false;
   // mounts, cushions, covers and bump stops are not shock absorbers, unless they come with one ("shock absorbers with top mounts")
   var NOT_SHOCK=/\bcushions?\b|\b(strut |top |upper )?mount(s|ings?)?\b|\bcovers?\b|membrane|\bbellows?\b|\bboots?\b|gaiters?|bump ?stops?|\bbuffers?\b|\bbearings?\b|\bbush(es|ings?)?\b|\b(bolts?|nuts?)\b|protection kit|dust kit/i;
-  if(/\b(shock|strut)/i.test(partName)&&!NOT_SHOCK.test(partName)){
+  if(/\b(shock|strut)/i.test(partName)&&!/bonnet|tailgate/i.test(partName)&&!NOT_SHOCK.test(partName)){
     // "Shock absorber assembly kit" is the parts trade name for dust covers and bump stops. "Strut Su" is "Strut Support" cut short
     if(/\bshock absorbers? (assembly|fitting|mounting|repair|service|dust|protection) kit\b/i.test(title||'')&&!/\bsprings?\b|\bstruts?\b|\bcomplete\b|\bpair\b/i.test(title||''))return false;
     if(/\bstrut su(p\w*)?(?![\w])/i.test(title||''))return false;
@@ -1251,11 +1322,12 @@ function isRelevantResult(title, partName){
       if(!/\+|&|\b(and|with|without|plus|inc|incl|including|excl|no)\b/i.test(gap))return false;
     }
   }
-  var core = coreNouns(partName);
+  var core = coreNouns(plain?sameWords(partName):partName);
   if(core.length===0) return true;
   for(var i=0;i<core.length;i++){
     var w = core[i];
     var wSing = w.replace(/s$/,'');
+    if(/^h\d+$/.test(w)&&t.indexOf(' '+w+' ')===-1)return false; // H1 is not H11
     if(t.indexOf(' '+w+' ')===-1 && t.indexOf(' '+w)===-1
        && t.indexOf(' '+wSing+' ')===-1 && t.indexOf(' '+wSing)===-1){
       return false;
@@ -1336,11 +1408,11 @@ function titleYears(title){
   return out.filter(function(r){return r[1]>=r[0]&&r[0]<=now;});
 }
 function partEnd(x){var t=normT(x),f=/ front /.test(t),r=/ rear /.test(t);return f&&!r?'Front':r&&!f?'Rear':'';}
-function isSafetyPart(p){return !/fluid|cleaner|light|lamp|bulb/i.test(p)&&/\bbrake|caliper|\babs\b|steering|tie rod|track rod|wishbone|control arm|ball joint|shock|strut|coil spring|suspension|wheel bearing|anti roll/i.test(p);}
+function isSafetyPart(p){return !/fluid|cleaner|light|lamp|bulb|bonnet|boot|tailgate/i.test(p)&&/\bbrake|caliper|\babs\b|steering|tie rod|track rod|wishbone|control arm|ball joint|shock|strut|coil spring|suspension|wheel bearing|anti roll/i.test(p);}
 function isClutchPart(p){return /\bclutch/i.test(p)&&!/air ?con|a\/c|compressor|fan|viscous/i.test(p);}
-function isUniversalPart(p){return /\boil \d|engine oil|fluid|coolant|antifreeze|bulb|tyre|tire/i.test(p);}
+function isUniversalPart(p){return /\boil \d|engine oil|gearbox oil|adblue|screen ?wash|fluid|coolant|antifreeze|bulb|tyre|tire/i.test(p)&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|switch|valve|holder/i.test(p);}
 // Same car, wrong engine: eBay confirms make, model and year, but not petrol or diesel or engine size.
-function isEnginePart(p){return /filter|clutch|flywheel|timing|water pump|thermostat|plug|alternator|starter|radiator|catalytic|dpf|exhaust|silencer|flexi|turbo|injector|gasket|belt|compressor|\bservice\b/i.test(p)&&!/cabin|pollen/i.test(p);}
+function isEnginePart(p){return /filter|clutch|flywheel|timing|water pump|thermostat|plug|alternator|starter|radiator|catalytic|dpf|exhaust|silencer|flexi|turbo|injector|gasket|belt|compressor|crankshaft|camshaft|lambda|\begr\b|\bnox\b|fuel pump|intercooler|map sensor|\bsump\b|throttle|air flow|engine mount|coil$|driveshaft|\bservice\b/i.test(p)&&!/cabin|pollen/i.test(p);}
 function engineCheck(title,v){
   var t=normT(title),raw=(v&&v.raw)||{},fuel=String(raw.fuelType||'').toLowerCase(),cc=parseInt(raw.engineCapacity,10);
   var diesel=/ (diesel|tdci|tdi|hdi|bluehdi|cdti|dci|crdi|jtd|jtdm|multijet|cdi|ddis|d 4d|duratorq) /.test(t.replace(/(\d)(tdci|cdti|tdi|hdi|dci|crdi)/g,'$1 $2')),petrol=/ (petrol|ecoboost|tsi|tfsi|fsi|vti|vvt|zetec|duratec|mpi|gdi|t gdi) /.test(t.replace(/ focus zetec| fiesta zetec/g,' '));

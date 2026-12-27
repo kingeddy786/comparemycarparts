@@ -87,7 +87,7 @@ def page(title,desc,path,body,ld):
 <footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer></body></html>
 """
 def crumbs(items): return {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":B+u} for i,(n,u) in enumerate(items)]}
-os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.sortbar{padding'):_x.index('.crow:last-child')].replace('.sidebar{padding:10px 10px 0}','.sidebar{padding:0 0 12px}').replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;').replace('.sortbar{padding:12px 10px 0;}','.sortbar{padding:0 0 4px;}')+".morebtn{border-radius:10px;margin-bottom:10px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
+os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.sortbar{padding'):_x.index('.crow:last-child')].replace('.sidebar{padding:10px 10px 0}','.sidebar{padding:0 0 12px}').replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;').replace('.sortbar{padding:12px 10px 0;}','.sortbar{padding:0 0 4px;}')+".morebtn{border-radius:10px;margin-bottom:10px}.allp{margin-top:14px}.allp summary{font-family:Nunito,Arial,sans-serif;font-weight:900;color:var(--bl);cursor:pointer;padding:10px 0}.allp h3{font-size:1rem;font-weight:900;margin:16px 0 8px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
 names=[(f"{c[1]} {c[2]}",f"/cars/{slug(c)}/") for c in C]
 for c in C:
     name=f"{c[1]} {c[2]}"; path=f"/cars/{slug(c)}/"; auto=len(c)>7
@@ -103,6 +103,7 @@ for c in C:
 <p>Pick your year and the part you need to compare eBay and GSF Car Parts prices for parts listed as fitting your {E(name)}, and check Amazon and more shops from the same page. No reg needed.</p>
 <div class="find" id="find" data-make="{E(c[1])}" data-model="{E(c[2])}"><label for="yr">What year is your {E(c[2])}?</label><select id="yr"><option value="">Choose a year</option>{yrs}</select>
 <label id="pl">Which part do you need?</label><div class="parts" role="group" aria-labelledby="pl">{''.join(f'<button type="button">{E(p)}</button>' for p in parts)}</div>
+<details class="allp"><summary>See all parts</summary><div id="allParts"></div></details>
 <form id="pf" class="pf"><label for="pq">Or type a part name or part number</label><div><input id="pq" type="text" placeholder="e.g. Alternator or BBP1864" autocomplete="off"/><button type="submit">Search</button></div></form></div>
 <div id="out" aria-live="polite"></div>
 <p>Know your reg? <a href="/">Search by reg</a> instead, and we'll check the engine too.</p>
@@ -139,10 +140,12 @@ s=open('index.html',encoding='utf8').read()
 def cut(a,b): i=s.index(a); return s[i:s.index(b,i)]
 import re
 gsf_logo=re.search(r"'GSF Car Parts': '<img alt=\"GSF Car Parts\" src=\"(data:image/png;base64,[A-Za-z0-9+/=]+)\"/>'",s).group(1)
-js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('// === TYRES ===','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
+js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('// === TYRES ===','async function fetchResults')+cut('var CATALOG = [','var ICONS = {')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
 var sortMode='best',side='',redraw=null,typed='';
 window.setSide=function(k){side=k;if(redraw)redraw();var on=document.querySelector('.sideb.on');if(on)on.focus({preventScroll:true});};
 window.setSort=function(m){sortMode=m;if(redraw)redraw();var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});};
+var ap=document.getElementById('allParts');
+if(ap)ap.innerHTML=CATALOG.map(function(c){return '<h3>'+c.t+'</h3><div class="parts">'+c.g.map(function(g){return g[1].map(function(n){return '<button type="button">'+n+'</button>';}).join('');}).join('')+'</div>';}).join('');
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
 if(box.dataset.part)part=box.dataset.part; // car and part pages
@@ -163,7 +166,7 @@ async function go(){
   if(byNumber)v={make:'',model:'',year:'',raw:{}};
   note(byNumber?'Looking up part number '+esc(part)+'…':'Checking live prices for your '+esc(name)+'…');
   try{
-    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(byNumber?part.split(' ').join(''):part)+'&vehicle='+encodeURIComponent(byNumber?'':name)+'&type='+(byNumber?'partnumber':'name')+(byNumber||isUniversalPart(part)?'':'&top=1&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
+    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(byNumber?part.split(' ').join(''):part)+'&vehicle='+encodeURIComponent(byNumber?'':name)+'&type='+(byNumber?'partnumber':'name')+(hasBits(part)?'&more=1':'')+(byNumber||isUniversalPart(part)?'':'&top=1&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
     if(!r.ok)throw 0;
     var d=await r.json();if(me!==run)return;
     var numberSeen=byNumber&&(d.items||[]).some(function(x){return !x.isUsed&&titleHasNumber(x.title,part);});
