@@ -530,16 +530,37 @@ function wrongShape(title,v){
   }
   return named;
 }
-// In a changeover year the reg can't tell us which shape the car is, so say so
+// In a changeover year the reg can't tell us which shape the car is, so say so. Years match the tables on the car pages.
+var CHANGE={
+ 'audi a3':[[2012,"8P","8V"],[2020,"8V","8Y"]],
+ 'audi a4':[[2008,"B7","B8"],[2015,"B8","B9"]],
+ 'bmw 1 series':[[2011,"E81","F20"],[2019,"F20","F40"]],
+ 'bmw 3 series':[[2012,"E90","F30"],[2019,"F30","G20"]],
+ 'bmw x5':[[2006,"E53","E70"],[2007,"E53","E70"],[2013,"E70","F15"],[2018,"F15","G05"]],
+ 'ford fiesta':[[2008,"Mk6","Mk7"],[2017,"Mk7","Mk8"]],
+ 'ford focus':[[2004,"Mk1","Mk2"],[2011,"Mk2","Mk3"],[2018,"Mk3","Mk4"]],
+ 'honda civic':[[2011,"8th generation","9th generation"],[2012,"8th generation","9th generation"],[2017,"9th generation","10th generation"],[2022,"10th generation","11th generation"]],
+ 'kia sportage':[[2010,"Second generation","Third generation"],[2016,"Third generation","Fourth generation"],[2021,"Fourth generation","Fifth generation"],[2022,"Fourth generation","Fifth generation"]],
+ 'mercedes benz c class':[[2007,"W203","W204"],[2014,"W204","W205"],[2021,"W205","W206"]],
+ 'nissan juke':[[2019,"F15","F16"]],
+ 'nissan qashqai':[[2013,"J10","J11"],[2014,"J10","J11"],[2021,"J11","J12"]],
+ 'peugeot 208':[[2019,"First 208","Second 208"]],
+ 'renault clio':[[2012,"Clio 3","Clio 4"],[2013,"Clio 3","Clio 4"],[2019,"Clio 4","Clio 5"]],
+ 'skoda octavia':[[2013,"Mk2","Mk3"],[2020,"Mk3","Mk4"]],
+ 'toyota prius':[[2009,"XW20","XW30"],[2015,"XW30","XW50"],[2016,"XW30","XW50"]],
+ 'toyota yaris':[[2011,"XP90","XP130"],[2020,"XP130","XP210"]],
+ 'vauxhall astra':[[2009,"Astra H","Astra J"],[2015,"Astra J","Astra K"],[2021,"Astra K","Astra L"]],
+ 'vauxhall corsa':[[2006,"Corsa C","Corsa D"],[2014,"Corsa D","Corsa E"],[2019,"Corsa E","Corsa F"]],
+ 'volkswagen golf':[[2008,"Mk5","Mk6"],[2009,"Mk5","Mk6"],[2012,"Mk6","Mk7"],[2013,"Mk6","Mk7"],[2020,"Mk7","Mk8"]],
+ 'volkswagen polo':[[2009,"9N","6R"],[2017,"6R","AW"]]
+};
 function shapeNote(v,part){
   var mk=normT(v&&v.make).trim(),year=parseInt(v&&v.year,10),nm=modelNames(v||{})[0];
   if(mk==='vw')mk='volkswagen';if(mk==='mercedes')mk='mercedes benz';
-  var list=nm&&SHAPES[mk+' '+nm];
-  if(!list||!year||isUniversalPart(part)||isTyreSearch(part)||detectSearchType(part)==='partnumber')return '';
-  var on=list.filter(function(s){return year>=s[3]&&year<=s[4];}).map(function(s){return s[1]?s[1].toUpperCase():s[0]?'Mk'+s[0]:s[2].split(' ')[0].toUpperCase();});
-  if(on.length<2)return '';
-  var last=on.pop();
-  return '<strong>Check which shape you have.</strong> A '+year+' '+esc(String(v.model||'').split(' ').slice(0,nm.split(' ').length).join(' '))+' can be the '+on.join(', ')+' or the '+last+' shape, and many parts are different.';
+  var c=nm&&(CHANGE[mk+' '+nm]||[]).filter(function(x){return x[0]===year;})[0];
+  if(!c||isUniversalPart(part)||isFluidPart(part)||isTyreSearch(part)||detectSearchType(part)==='partnumber')return '';
+  var w=String(v.model||'').split(' ');
+  return '<strong>Check which shape you have.</strong> A '+year+' '+esc(v.make+' '+w[0]+(/^(series|class)$/i.test(w[1]||'')?' '+w[1]:''))+' can be the '+c[1]+' or the '+c[2]+', and many parts are different.';
 }
 // Sellers sometimes tick the wrong year on eBay. The mark straight after the model name ("Fiesta Mk4 Ka Mk1" is a Ka Mk1)
 // is compared with what most other listings for this car say.
