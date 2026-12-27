@@ -28,7 +28,7 @@
 {"@context":"https://schema.org","@type":"WebSite","name":"CompareMyCarParts.com","url":"https://comparemycarparts.com/","description":"Compare car parts prices from 11 approved UK affiliate partners.","inLanguage":"en-GB","publisher":{"@type":"Organization","name":"COMPAREMYCARPARTS LTD"}}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I compare car parts prices?","acceptedAnswer":{"@type":"Answer","text":"Enter your reg plate, then search for the part you need. We instantly compare prices from 11 approved UK affiliate partners including eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed and Tyres UK."}},{"@type":"Question","name":"Is CompareMyCarParts.com free?","acceptedAnswer":{"@type":"Answer","text":"Yes, completely free. We earn a small referral fee when you click through to buy at zero extra cost to you."}},{"@type":"Question","name":"Do you show used parts too?","acceptedAnswer":{"@type":"Answer","text":"Yes. New parts show first. Tap the Used button to see second-hand parts from eBay sellers."}},{"@type":"Question","name":"How do I know parts will fit?","acceptedAnswer":{"@type":"Answer","text":"We use your reg to identify your car, then compare it with the seller's listing title. We hide listings for other makes, and mark anything we can't match. Always check the part number and the seller's fitment details before you buy."}},{"@type":"Question","name":"Which suppliers do you compare?","acceptedAnswer":{"@type":"Answer","text":"eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed UK, 4x4 Predator, The Green Spark Plug Company, Tyres UK, mytyres.co.uk, Norfolk Prestige Car Parts UK and My Motor World."}}]}
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I compare car parts prices?","acceptedAnswer":{"@type":"Answer","text":"Enter your reg plate, then search for the part you need. We instantly compare prices from 11 approved UK affiliate partners including eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed and Tyres UK."}},{"@type":"Question","name":"Is CompareMyCarParts.com free?","acceptedAnswer":{"@type":"Answer","text":"Yes, completely free. We earn a small referral fee when you click through to buy at zero extra cost to you."}},{"@type":"Question","name":"Do you show used parts too?","acceptedAnswer":{"@type":"Answer","text":"Yes. New parts show first. Tap the Used button to see second-hand parts from eBay sellers. We don't show used parts that wear out, like brake pads, filters and wiper blades."}},{"@type":"Question","name":"How do I know parts will fit?","acceptedAnswer":{"@type":"Answer","text":"We use your reg to identify your car, then compare it with the seller's listing title. We hide listings for other makes, and mark anything we can't match. Always check the part number and the seller's fitment details before you buy."}},{"@type":"Question","name":"Which suppliers do you compare?","acceptedAnswer":{"@type":"Answer","text":"eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed UK, 4x4 Predator, The Green Spark Plug Company, Tyres UK, mytyres.co.uk, Norfolk Prestige Car Parts UK and My Motor World."}}]}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -117,15 +117,12 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .scan-status{font-family:'Nunito',sans-serif;font-weight:800;font-size:.82rem;color:var(--bl);}
 .scan-bar{height:5px;background:var(--lg);border-radius:3px;margin-bottom:12px;overflow:hidden;}
 .scan-fill{height:100%;background:linear-gradient(90deg,var(--bl),var(--ye));border-radius:3px;transition:width .3s ease;width:0%;}
-.rsr{background:linear-gradient(135deg,var(--lg),#fff);border:2px solid #D0DCEF;border-radius:14px;padding:12px 14px;margin-bottom:14px;}
-.rsr-lbl{font-family:'Nunito',sans-serif;font-weight:900;font-size:.78rem;color:var(--bl);margin-bottom:8px;letter-spacing:.3px;}
-.rsr-row{display:flex;gap:8px;align-items:flex-start;}
-@media(max-width:700px){.rsr{padding:10px 12px;}.rsr-lbl{font-size:.72rem;}.rsr-row{flex-direction:column;}.rsr-row .qb{width:100%;}}
 .aih{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
 .aibdg{background:linear-gradient(135deg,var(--bl),var(--b2));color:var(--wh);font-family:'Nunito',sans-serif;font-weight:800;font-size:.68rem;text-transform:uppercase;letter-spacing:1px;padding:4px 10px;border-radius:20px;}
 .aivt{background:var(--gn);border:1px solid var(--gr);color:var(--gr);font-family:'Nunito',sans-serif;font-weight:700;font-size:.75rem;padding:3px 10px;border-radius:20px;}
 .aipt{font-family:'Nunito',sans-serif;font-weight:900;font-size:1rem;color:var(--dk);}
 .filter-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.again{display:block;width:100%;min-height:44px;margin:12px 0 0;background:#fff;border:2px solid #C9D4EC;border-radius:10px;font-family:inherit;font-weight:800;font-size:.85rem;color:#003DA5;cursor:pointer}
 .ftab{background:var(--lg);border:2px solid transparent;border-radius:8px;padding:6px 14px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.78rem;color:var(--mg);cursor:pointer;transition:all .15s;}
 .ftab.active{background:var(--bl);color:var(--wh);}
 .ftab:hover:not(.active){border-color:var(--bl);color:var(--bl);}
@@ -204,7 +201,7 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 @media(prefers-reduced-motion:reduce){.chip.live i{animation:none;}}
 .best-rib{background:var(--gr);color:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:.42rem;padding:1px 4px;letter-spacing:.3px;display:inline-block;margin-bottom:2px;border-radius:2px;}
 
-@media(max-width:900px){#partIn,#partIn2{font-size:16px !important;}}
+@media(max-width:900px){#partIn{font-size:16px !important;}}
 .c-pic{display:block;width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid #E0E8F8;border-radius:6px;margin-bottom:4px;cursor:zoom-in;}
 .fit{font-family:'Nunito',sans-serif;font-weight:800;font-size:.68rem;line-height:1.25;margin-top:4px;}
 .fit.match{color:#1B7A3D;}.fit.check{color:#9A5200;}
@@ -416,16 +413,6 @@ footer nav{background:transparent !important;position:static !important;box-shad
       <p class="pnhint">Got a part number? Type it in. <strong>No reg needed.</strong></p>
       <div id="scanZone" style="display:none;"></div>
       <div id="resultsZone" style="display:none;margin-top:14px;">
-        <div class="rsr">
-          <div class="rsr-lbl">🔍 Search a different part</div>
-          <div class="rsr-row">
-            <div class="qw" style="flex:1;">
-              <input class="qi" id="partIn2" type="text" placeholder="Part name or part number" aria-label="Part name or part number" autocomplete="off"/>
-              <div class="acd" id="acDrop2"></div>
-            </div>
-            <button class="qb" onclick="doSearch2()">Search</button>
-          </div>
-        </div>
         <div class="aih">
           <span class="aibdg">⚡ Live Results</span>
           <span class="aivt" id="aiVeh"></span>
@@ -442,6 +429,7 @@ footer nav{background:transparent !important;position:static !important;box-shad
           </div>
           <div id="resList"></div>
         </div>
+        <button type="button" class="again" onclick="searchAgain()">🔍 Search a different part</button>
       </div>
     </div>
     <div class="popcars" role="navigation" aria-label="Popular cars">
@@ -503,7 +491,7 @@ footer nav{background:transparent !important;position:static !important;box-shad
     <div class="faq-list">
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">How do I compare car parts prices?<span class="faq-arr">▼</span></button><div class="faq-a">Enter your reg plate, then search for the part you need. We instantly compare prices from 11 approved UK affiliate partners including eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed and Tyres UK — plus used parts from eBay — matching listings first, then by price.</div></div>
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Is CompareMyCarParts.com free?<span class="faq-arr">▼</span></button><div class="faq-a">Yes, completely free. We earn a small referral fee when you click through to buy — at zero extra cost to you.</div></div>
-      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Do you show used parts too?<span class="faq-arr">▼</span></button><div class="faq-a">Yes. New parts show first. Tap the Used button to see second-hand parts from eBay sellers.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Do you show used parts too?<span class="faq-arr">▼</span></button><div class="faq-a">Yes. New parts show first. Tap the Used button to see second-hand parts from eBay sellers. We don't show used parts that wear out, like brake pads, filters and wiper blades.</div></div>
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">How do I know parts will fit?<span class="faq-arr">▼</span></button><div class="faq-a">We use your reg to identify your car, then compare it with the seller's listing title. We hide listings for other makes, and mark anything we can't match. Always check the part number and the seller's fitment details before you buy.</div></div>
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Which suppliers do you compare?<span class="faq-arr">▼</span></button><div class="faq-a">eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed UK, 4x4 Predator, The Green Spark Plug Company, Tyres UK, mytyres.co.uk, Norfolk Prestige Car Parts UK and My Motor World.</div></div>
     </div>
@@ -541,7 +529,7 @@ var vehicle = null;
 var NO_CAR={name:'',meta:'',raw:{},make:'',model:'',year:''}; // part number searches work without a reg
 function theCar(){return vehicle||NO_CAR;}
 var allRows = [];
-var currentFilter='new',currentSide='';
+var currentFilter='new',currentSide='',shownPart='';
 var currentSort = 'best';
 var typedPart = '';
 var scanTimer = null;
@@ -761,34 +749,6 @@ function showAC(q){
 }
 function selAC(name){document.getElementById('partIn').value=name;closeAC();doSearch();}
 function closeAC(){var d=document.getElementById('acDrop');if(d)d.classList.remove('open');}
-function doSearch2(){
-  var v=document.getElementById('partIn2').value.trim();
-  if(!v){document.getElementById('partIn2').focus();return;}
-  document.getElementById('partIn').value=v;
-  document.getElementById('partIn2').value='';
-  closeAC2();
-  doSearch();
-}
-function showAC2(q){
-  if(!q||q.length<2){closeAC2();return;}
-  var ql=fixSpelling(q).toLowerCase();
-  var matches=PARTS.filter(function(p){return p.n.toLowerCase().includes(ql);}).slice(0,8);
-  if(!matches.length){closeAC2();return;}
-  var bycat={};
-  matches.forEach(function(p){if(!bycat[p.c])bycat[p.c]=[];bycat[p.c].push(p);});
-  var html='';
-  Object.keys(bycat).forEach(function(cat){
-    html+='<div class="acs">'+cat+'</div>';
-    bycat[cat].forEach(function(p){
-      var hi=p.n.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<em>$1</em>');
-      html+='<div class="aci" onclick="selAC2(\''+p.n.replace(/\'/g,"\\'")+'\')"><span class="acio">'+p.i+'</span><div><div class="acn">'+hi+'</div><div class="acc">'+cat+'</div></div></div>';
-    });
-  });
-  var drop=document.getElementById('acDrop2');
-  if(drop){drop.innerHTML=html;drop.classList.add('open');}
-}
-function selAC2(name){document.getElementById('partIn2').value=name;closeAC2();doSearch2();}
-function closeAC2(){var d=document.getElementById('acDrop2');if(d)d.classList.remove('open');}
 function pickCat(name){
   if(!vehicle){shakePlate();return;}
   if(name==='Service')name='Service kit';
@@ -1214,6 +1174,8 @@ function coreNouns(partName){
 // Engine oil: the grade must match exactly, and bike, garden and gearbox oils are never right
 function oilGrades(t){var out=[],re=/(?:^|[^\d])(\d{1,2})\s?w\s?[-\/]?\s?(\d{2})(?!\d)/gi,m;while((m=re.exec(String(t||''))))out.push(m[1]+'w'+m[2]);return out;}
 function isOilPart(p){return /\boil\b/i.test(p)&&oilGrades(p).length>0;}
+// Parts that wear out are only worth buying new
+function isWearPart(p){return /\bbrake (pad|dis[ck]|shoe)s?\b|\b(oil|air|cabin|pollen|fuel) filters?\b|\b(spark|glow) ?plugs?\b|\bwiper blades?\b|\b(timing|cam|drive|fan|aux|auxiliary|alternator) belts?\b|\bclutch (kit|plate|disc)s?\b/i.test(p)&&!/housing|box|sensor|lead|cable|socket|tool|cover|cap\b|carrier|bracket/i.test(p);}
 function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
 // Whole door mirrors, not covers, trims, glass or brackets. The eBay worker has the same rule.
 var MIRROR_BIT=/\b(covers?|caps?|trims?|frames?|brackets?|casings?|lens|surround|housings?|glass|turn signal|indicators?|cameras?|switch|motor|actuator|connector)\b/i;
@@ -1505,7 +1467,7 @@ function showResults(v,part,data){
     var key=(r.title||'').toLowerCase().trim()+'|'+(r.seller||'').toLowerCase().trim()+'|'+(r.price||'');
     if(seen[key])return false;
     seen[key]=true;
-    if(r.isUsed&&isFluidPart(part))return false; // never used oil or fluid
+    if(r.isUsed&&(isFluidPart(part)||isWearPart(part)))return false; // never used oil, fluid or parts that wear out
     if(/for parts|not working/i.test(r.condition||'')||(r.isUsed&&/\b(spares or repairs?|not working|faulty)\b/i.test(r.title||'')))return false; // broken parts
     if(tyre){
       if(!isRealTyre(r.title,part)||(!r.isUsed&&/part ?-?worn/i.test(r.title))||(!isMotorbike(v)&&/motor ?cycle|motor ?bike|scooter|moped/i.test(r.title)))return false;
@@ -1535,7 +1497,7 @@ function showResults(v,part,data){
     if(bike)r._fit={level:'check',years:false,text:'Check this fits your exact bike and engine size'};
     else if(odd)r._fit={level:'check',years:false,text:'Title says MK'+odd+'. Most results for your car say MK'+usual+', so this may not fit'};
   });
-  currentSide='';
+  currentSide='';shownPart=part;
   currentFilter='new'; // used parts sit behind their own button
   currentSort='best';
   document.querySelectorAll('.ftab').forEach(function(b){b.classList.remove('active');});
@@ -1654,6 +1616,7 @@ function renderResults(part,v){
   var ebayNew=allRows.filter(function(r){return !r.isUsed;});
   var ebayUsed=allRows.filter(function(r){return r.isUsed;});
   var usedTab=document.querySelector('.ftab[data-filter="used"]');
+  if(usedTab)usedTab.style.display=isWearPart(part)||isFluidPart(part)?'none':'';
   if(usedTab)usedTab.textContent='Used'+(ebayUsed.length?' ('+ebayUsed.length+')':'');
   var liveRows=[];
   var ebayRows;
@@ -1734,19 +1697,24 @@ function renderResults(part,v){
 }
 function setSort(m){
   currentSort=m;
-  renderResults(document.getElementById('partIn').value.trim(),theCar());
+  renderResults(shownPart,theCar());
   var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});
+}
+function searchAgain(){
+  var i=document.getElementById('partIn');
+  i.focus({preventScroll:true});i.select();
+  i.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function setSide(k){
   currentSide=k;
-  renderResults(document.getElementById('partIn').value.trim(),theCar());
+  renderResults(shownPart,theCar());
   var on=document.querySelector('.sideb.on');if(on)on.focus({preventScroll:true});
 }
 function filterResults(type,btn){
   currentFilter=type;
   document.querySelectorAll('.ftab').forEach(function(b){b.classList.remove('active');});
   btn.classList.add('active');
-  renderResults(document.getElementById('partIn').value.trim(),theCar());
+  renderResults(shownPart,theCar());
 }
 function trackClick(supplier,part,price){
   try{
@@ -1775,12 +1743,7 @@ document.addEventListener('DOMContentLoaded',function(){
     });
     partIn.addEventListener('keydown',function(e){if(e.key==='Enter'){doSearch();e.preventDefault();}else if(e.key==='Escape'){closeAC();}});
   }
-  var partIn2=document.getElementById('partIn2');
-  if(partIn2){
-    partIn2.addEventListener('input',function(){showAC2(this.value);});
-    partIn2.addEventListener('keydown',function(e){if(e.key==='Enter'){doSearch2();e.preventDefault();}else if(e.key==='Escape'){closeAC2();}});
-  }
-  document.addEventListener('click',function(e){if(!e.target.closest('.qw'))closeAC();if(!e.target.closest('.qw'))closeAC2();});
+  document.addEventListener('click',function(e){if(!e.target.closest('.qw'))closeAC();});
   var regIn=document.getElementById('regIn');
   if(regIn){regIn.addEventListener('keydown',function(e){if(e.key==='Enter')lookupReg();});}
   var hbtn=document.getElementById('hbtn');

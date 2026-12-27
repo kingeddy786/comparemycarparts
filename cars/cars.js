@@ -324,6 +324,8 @@ function coreNouns(partName){
 // Engine oil: the grade must match exactly, and bike, garden and gearbox oils are never right
 function oilGrades(t){var out=[],re=/(?:^|[^\d])(\d{1,2})\s?w\s?[-\/]?\s?(\d{2})(?!\d)/gi,m;while((m=re.exec(String(t||''))))out.push(m[1]+'w'+m[2]);return out;}
 function isOilPart(p){return /\boil\b/i.test(p)&&oilGrades(p).length>0;}
+// Parts that wear out are only worth buying new
+function isWearPart(p){return /\bbrake (pad|dis[ck]|shoe)s?\b|\b(oil|air|cabin|pollen|fuel) filters?\b|\b(spark|glow) ?plugs?\b|\bwiper blades?\b|\b(timing|cam|drive|fan|aux|auxiliary|alternator) belts?\b|\bclutch (kit|plate|disc)s?\b/i.test(p)&&!/housing|box|sensor|lead|cable|socket|tool|cover|cap\b|carrier|bracket/i.test(p);}
 function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
 // Whole door mirrors, not covers, trims, glass or brackets. The eBay worker has the same rule.
 var MIRROR_BIT=/\b(covers?|caps?|trims?|frames?|brackets?|casings?|lens|surround|housings?|glass|turn signal|indicators?|cameras?|switch|motor|actuator|connector)\b/i;
