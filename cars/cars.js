@@ -176,7 +176,7 @@ async function fetchGsfFilters(v){
   kitOilTypes=0;
   var got=await Promise.all(['Oil Filter','Air Filter','Cabin Filter'].map(async function(f){
     try{
-      var d=await (await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(f)+'&vehicle='+encodeURIComponent(v.name)+'&type=name&brands='+encodeURIComponent(gsfBrands(f)[0]+'|'+gsfBrands(f).slice(1).join(', ')))).json();
+      var d=await (await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(f)+'&vehicle='+encodeURIComponent(v.name||[v.year,v.make,v.model].join(' '))+'&type=name&brands='+encodeURIComponent(gsfBrands(f)[0]+'|'+gsfBrands(f).slice(1).join(', ')))).json();
       var listed=(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};}));
       if(f==='Oil Filter')kitOilTypes=filterTypes(listed,f,v).count;
       var rows=(await fetchGsf(f,v,listed)).filter(function(r){return r.inStock;});
