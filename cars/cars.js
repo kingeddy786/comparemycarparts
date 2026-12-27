@@ -216,7 +216,7 @@ function sortTabs(rows,mode,part,v){
   if(rows.length<2||!canSort(part))return '';
   function tab(m,name){
     var r=orderRows(rows,m,part,v)[0],shop=(r.sup&&r.sup.n)||'eBay';
-    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-label="'+name+' £'+Number(r.totalPrice||r.price).toFixed(2)+(unitText(r.partTitle,part)?' '+unitText(r.partTitle,part):'')+' from '+esc(shop)+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(unitText(r.partTitle,part)?'<i>'+unitText(r.partTitle,part)+'</i>':'')+'<em data-shop="'+esc(shop)+'">'+(LOGOS[shop]||esc(shop))+'</em></button>';
+    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-label="'+name+' £'+Number(r.totalPrice||r.price).toFixed(2)+(r.isUsed?' used':'')+(unitText(r.partTitle,part)?' '+unitText(r.partTitle,part):'')+' from '+esc(shop)+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(r.isUsed?'<i>used</i>':'')+(unitText(r.partTitle,part)?'<i>'+unitText(r.partTitle,part)+'</i>':'')+'<em data-shop="'+esc(shop)+'">'+(LOGOS[shop]||esc(shop))+'</em></button>';
   }
   return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+(rows.some(isTop)?tab('top','Top rated'):'')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':mode==='top'?'Most sold on eBay first, from sellers with 99% or more positive feedback.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF delivery is free over £25.':''))+'</p></div>';
 }
@@ -560,6 +560,17 @@ function openPic(img){
   big.onerror=function(){big.onerror=null;big.src=img.src;};
   var p=document.createElement('p');p.textContent='Compare the shape, the pipes and the part number with your old part. Photos can be stock pictures. Tap to close.';
   d.appendChild(big);d.appendChild(p);d.onclick=function(){d.remove();};document.body.appendChild(d);
+}
+// Breakers put the year of the car a used part came off in the title ("BMW X5 Starter Motor 2007").
+// Wrong when that car was a different shape, or, if we don't hold the shapes, more than 4 years apart.
+function usedWrongYear(title,v){
+  var year=parseInt(v&&v.year,10),ys=String(title||'').match(/\b(?:19[89]|20[0-3])\d\b/g)||[];
+  if(!year||titleYears(title).length||ys.length!==1)return false;
+  var y=+ys[0],mk=normT(v.make).trim(),nm=modelNames(v)[0];
+  if(mk==='vw')mk='volkswagen';if(mk==='mercedes')mk='mercedes benz';
+  var list=nm&&SHAPES[mk+' '+nm];
+  if(list)return !list.some(function(s){return year>=s[3]&&year<=s[4]&&y>=s[3]&&y<=s[4];});
+  return Math.abs(year-y)>4;
 }
 var AFF = { amazon: 'comparemycarp-21', ebay: '5339148906', awin: '2851027' };
 var LOGOS = {
