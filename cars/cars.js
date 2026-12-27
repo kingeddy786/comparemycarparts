@@ -456,7 +456,8 @@ function isMirrorBit(title){
 }
 // Mirrors and shock absorbers are sold by side. UK cars: left is the passenger side, right is the driver's side.
 function isShockSearch(p){return /\bshocks?\b|\bstruts?\b/i.test(p)&&!/mount|bearing|boot|bonnet|tailgate|cover|bump|spring|bush|brace|bolt|top/i.test(p);}
-function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p);}
+function isCaliperSearch(p){return /\bcalipers?\b/i.test(p)&&!/repair|rebuild|\bkits?\b|carrier|bracket|paint|cover|slid|\bpins?\b|piston|seal|bolt|fitting|hose/i.test(p);}
+function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p)||isCaliperSearch(p);}
 function mirrorSide(title){
   var t=String(title||'').replace(/\b(left|right)[ -]hand[ -]drive\b|\b[lr]hd\b/gi,' ');
   var l=/\bleft\b|\blhs?\b|\bn\/s\b|\bnsf?\b|\bpassenger'?s?\b|\bnear ?-?side\b|\b(front|rear) l\b/i.test(t),r=/\bright\b|\brhs?\b|\bo\/s\b|\bosf?\b|\bdriver'?s?\b|\boff ?-?side\b|\b(front|rear) r\b/i.test(t);
@@ -563,6 +564,24 @@ function vehicleMakeOK(title, vehicleMake){
 // 'check' = not enough information.  'wrong' = names other cars, wrong years or wrong end of the car.
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function normT(x){return ' '+String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';}
+// A Discovery is not a Discovery Sport, and there are four different Range Rovers. Returns the ones a title or logbook model names.
+function roverModels(text){
+  var t=normT(String(text||'').replace(/rangerover/gi,'range rover')),out={};
+  function take(re,name){if(re.test(t)){out[name]=1;t=t.replace(re,' ');}}
+  take(/ (discovery|disco) sport(?= )/g,'Discovery Sport');take(/ range rover sport(?= )/g,'Range Rover Sport');
+  take(/ (range rover )?evoque(?= )/g,'Range Rover Evoque');take(/ (range rover )?velar(?= )/g,'Range Rover Velar');
+  take(/ discovery(?= )/g,'Discovery');take(/ range rover(?= )/g,'Range Rover');take(/ defender(?= )/g,'Defender');take(/ freelander(?= )/g,'Freelander');
+  if(/ sport /.test(t+' ')){if(out.Discovery)out['Discovery Sport']=1;if(out['Range Rover'])out['Range Rover Sport']=1;} // "Discovery 5 & Sport"
+  return Object.keys(out);
+}
+function isLandRover(v){return /^(land|range) ?rover$/.test(normT(v&&v.make).trim());}
+function roverOf(v){return isLandRover(v)?roverModels(String(v.model||'')).sort(function(a,b){return b.length-a.length;})[0]||'':'';}
+function wrongRover(title,v){var mine=roverOf(v),named=mine?roverModels(title):[];return named.length>0&&named.indexOf(mine)===-1;}
+// The model for labels: "Discovery Sport" and "3 Series", not just "Discovery" and "3"
+function shortModel(v){
+  var w=String((v&&v.model)||'').split(' ');
+  return roverOf(v)||(w[1]&&(/^(range|grand|santa|land|model|new)$/i.test(w[0])||/^(series|class)$/i.test(w[1]))?w[0]+' '+w[1]:w[0]);
+}
 function modelNames(v){
   var make=normT(v&&v.make).trim();
   var words=String((v&&v.model)||'').toLowerCase().split(/\s+/).filter(Boolean);
@@ -719,7 +738,7 @@ function isMotorbike(v){
 function shapeWarn(part){return '⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions';}
 function isBrakePart(p){return isSafetyPart(p)&&/\bbrake|caliper/i.test(p);}
 function fitOf(title,part,v,ebayFit){
-  if(detectSearchType(part)!=='partnumber'&&wrongShape(title,v))return {level:'wrong'};
+  if(detectSearchType(part)!=='partnumber'&&(wrongShape(title,v)||wrongRover(title,v)))return {level:'wrong'};
   if(isClutchPart(part)&&!/shaft|joint/i.test(part)&&/drive ?-?shaft|\bcv ?-?(joint|boot)/i.test(title||''))return {level:'wrong'};
   var eng=isEnginePart(part)?engineCheck(title,v):'';
   if(eng==='wrong')return {level:'wrong'};
@@ -728,7 +747,7 @@ function fitOf(title,part,v,ebayFit){
   if(!vehicleMakeOK(title,v&&v.make))return {level:'wrong'};
   var yr0=parseInt(v&&v.year,10),ys0=titleYears(title);
   if(yr0&&ys0.length&&!ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1];}))return {level:'wrong'};
-  if(ebayFit==='exact')return {level:'match',years:eng!=='unknown',text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+String(v.model||'').split(' ')[0]+(eng==='unknown'?'. Check your engine size':'')};
+  if(ebayFit==='exact')return {level:'match',years:eng!=='unknown',text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+shortModel(v)+(eng==='unknown'?'. Check your engine size':'')};
   if(detectSearchType(part)==='partnumber')return titleHasNumber(title,part)?{level:'match',years:false,text:'Title shows part number '+part}:{level:'check',text:'eBay found this for your number, but the title doesn\'t show it. Check with the seller first'};
   if(isOilPart(part))return {level:'check',text:'Check your handbook for the right oil spec'};
   if(isUniversalPart(part))return {level:'check',text:'Check the size or spec for your car'};
