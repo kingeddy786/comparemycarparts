@@ -140,7 +140,7 @@ def cut(a,b): i=s.index(a); return s[i:s.index(b,i)]
 import re
 gsf_logo=re.search(r"'GSF Car Parts': '<img alt=\"GSF Car Parts\" src=\"(data:image/png;base64,[A-Za-z0-9+/=]+)\"/>'",s).group(1)
 js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('// === TYRES ===','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
-var sortMode='best',redraw=null;
+var sortMode='best',redraw=null,typed='';
 window.setSort=function(m){sortMode=m;if(redraw)redraw();var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});};
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
@@ -184,7 +184,7 @@ async function go(){
     var groups=shopGroups(cards),bar=shopBar(groups);
     if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
-    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+tabs+bar;
+    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+spellNote(typed,part)+tabs+bar;
     if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
@@ -205,9 +205,9 @@ async function go(){
     redraw();
   }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
 }
-btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
+btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;typed='';go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
 yr.addEventListener('change',go);
-pf.addEventListener('submit',function(e){e.preventDefault();var q=pq.value.trim();if(!q){pq.focus();return;}btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});part=q;pq.blur();go();if(yr.value||detectSearchType(q)==='partnumber')goTo('out');});
+pf.addEventListener('submit',function(e){e.preventDefault();var q=pq.value.trim();if(!q){pq.focus();return;}btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});part=fixSpelling(q);typed=part.toLowerCase()!==q.toLowerCase()?q:'';pq.blur();go();if(yr.value||detectSearchType(q)==='partnumber')goTo('out');});
 out.addEventListener('click',function(e){
   if(e.target.tagName==='IMG'&&!e.target.classList.contains('glogo'))openPic(e.target);
   if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}

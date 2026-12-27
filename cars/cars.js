@@ -132,6 +132,13 @@ var TYPE_NOTE='Your car can take different filters. Match the number on your old
 function isNamedKit(title,part,v,fit){
   return fit==='exact'&&isServiceKit(part)&&titleNamesModel(title,v)&&/\bkits?\b/i.test(title)&&(oilGrades(title).length>0||/\bfilters?\b/i.test(title))&&!/gearbox|transmission|brake|cover|housing|motor ?cycle|motor ?bike/i.test(title);
 }
+// Common misspellings. This matters for safety too: "break disk" must get the same fit checks as "brake disc"
+var SPELL=[[/\b(break|brak|braek|brke)(s?)\b/gi,'brake$2'],[/\b(disk|disck|dics)(s?)\b/gi,'disc$2'],[/\bbrakepads?\b/gi,'brake pads'],[/\bbrake ?disks?\b/gi,'brake discs'],[/\b(clucth|cluch|cluth|cltch|cutch)\b/gi,'clutch'],[/\b(exaust|exhast|exhuast|exausht|exhoust)(s?)\b/gi,'exhaust$2'],[/\b(altenator|alternater|altinator|alternador)(s?)\b/gi,'alternator$2'],[/\b(radiater|raditor|radaitor)(s?)\b/gi,'radiator$2'],[/\b(fliter|filtre|fillter|filtter)(s?)\b/gi,'filter$2'],[/\b(calliper|calaper|caliber)(s?)\b/gi,'caliper$2'],[/\b(suspention|suspenion|suspension|suspenshun)\b/gi,'suspension'],[/\b(absorver|absober|absorbor)(s?)\b/gi,'absorber$2'],[/\b(battry|batery|battary)\b/gi,'battery'],[/\bsparkplug(s?)\b/gi,'spark plug$1'],[/\b(baring|bareing|berring)(s?)\b/gi,'bearing$2'],[/\b(whipper|wipper)(s?)\b/gi,'wiper$2'],[/\b(steer?ring|stearing)\b/gi,'steering'],[/\b(pollan|polen)\b/gi,'pollen'],[/\b(censor|senser)(s?)\b/gi,'sensor$2']];
+function fixSpelling(p){
+  if(detectSearchType(p)==='partnumber')return p;
+  return SPELL.reduce(function(s,r){return s.replace(r[0],r[1]);},String(p));
+}
+function spellNote(typed,part){return typed?'<div class="fitnote note">Showing results for <strong>'+esc(part)+'</strong>. You typed “'+esc(typed)+'”.</div>':'';}
 // GSF prices many brake discs one at a time, while eBay sellers mostly sell pairs
 var DISC_NOTE='Price for 1 disc, you need 2';
 function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\b/i.test(title||'')&&/\bdis[ck]\b/i.test(title||'');}
@@ -572,7 +579,7 @@ function toggleMore(btn,id){
 // Used by the Parts by Car pages (tools/build_cars.py copies it from here)
 function gsfNearTop(top,gsf){return Number(top)>0&&Number(gsf)<Number(top)*3;}
 
-var sortMode='best',redraw=null;
+var sortMode='best',redraw=null,typed='';
 window.setSort=function(m){sortMode=m;if(redraw)redraw();var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});};
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
@@ -616,7 +623,7 @@ async function go(){
     var groups=shopGroups(cards),bar=shopBar(groups);
     if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
-    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+tabs+bar;
+    var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+spellNote(typed,part)+tabs+bar;
     if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
@@ -637,9 +644,9 @@ async function go(){
     redraw();
   }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
 }
-btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
+btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;typed='';go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
 yr.addEventListener('change',go);
-pf.addEventListener('submit',function(e){e.preventDefault();var q=pq.value.trim();if(!q){pq.focus();return;}btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});part=q;pq.blur();go();if(yr.value||detectSearchType(q)==='partnumber')goTo('out');});
+pf.addEventListener('submit',function(e){e.preventDefault();var q=pq.value.trim();if(!q){pq.focus();return;}btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});part=fixSpelling(q);typed=part.toLowerCase()!==q.toLowerCase()?q:'';pq.blur();go();if(yr.value||detectSearchType(q)==='partnumber')goTo('out');});
 out.addEventListener('click',function(e){
   if(e.target.tagName==='IMG'&&!e.target.classList.contains('glogo'))openPic(e.target);
   if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}

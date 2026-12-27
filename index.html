@@ -510,6 +510,7 @@ function theCar(){return vehicle||NO_CAR;}
 var allRows = [];
 var currentFilter = 'all';
 var currentSort = 'best';
+var typedPart = '';
 var scanTimer = null;
 var hiddenCount = 0;
 var PARTS = [
@@ -709,7 +710,7 @@ function resetV(){
 }
 function showAC(q){
   if(!q||q.length<2){closeAC();return;}
-  var ql=q.toLowerCase();
+  var ql=fixSpelling(q).toLowerCase();
   var matches=PARTS.filter(function(p){return p.n.toLowerCase().includes(ql);}).slice(0,8);
   if(!matches.length){closeAC();return;}
   var bycat={};
@@ -737,7 +738,7 @@ function doSearch2(){
 }
 function showAC2(q){
   if(!q||q.length<2){closeAC2();return;}
-  var ql=q.toLowerCase();
+  var ql=fixSpelling(q).toLowerCase();
   var matches=PARTS.filter(function(p){return p.n.toLowerCase().includes(ql);}).slice(0,8);
   if(!matches.length){closeAC2();return;}
   var bycat={};
@@ -766,6 +767,8 @@ async function doSearch(){
   closeAC();
   var part=document.getElementById('partIn').value.trim();
   if(!part){document.getElementById('partIn').focus();return;}
+  var fixed=fixSpelling(part);typedPart='';
+  if(fixed.toLowerCase()!==part.toLowerCase()){typedPart=part;part=fixed;document.getElementById('partIn').value=part;}
   var tyre=isTyreSearch(part);
   if(tyre&&tyreSizes(part).length&&!/\bt[iy]res?\b/i.test(part)){part+=' tyres';document.getElementById('partIn').value=part;}
   if(!vehicle&&!tyre&&detectSearchType(part)!=='partnumber'){showDvlaErr('Enter your reg first, so we can match the part to your car. If you have a part number, type that instead. No reg needed.');shakePlate();return;}
@@ -939,6 +942,13 @@ var TYPE_NOTE='Your car can take different filters. Match the number on your old
 function isNamedKit(title,part,v,fit){
   return fit==='exact'&&isServiceKit(part)&&titleNamesModel(title,v)&&/\bkits?\b/i.test(title)&&(oilGrades(title).length>0||/\bfilters?\b/i.test(title))&&!/gearbox|transmission|brake|cover|housing|motor ?cycle|motor ?bike/i.test(title);
 }
+// Common misspellings. This matters for safety too: "break disk" must get the same fit checks as "brake disc"
+var SPELL=[[/\b(break|brak|braek|brke)(s?)\b/gi,'brake$2'],[/\b(disk|disck|dics)(s?)\b/gi,'disc$2'],[/\bbrakepads?\b/gi,'brake pads'],[/\bbrake ?disks?\b/gi,'brake discs'],[/\b(clucth|cluch|cluth|cltch|cutch)\b/gi,'clutch'],[/\b(exaust|exhast|exhuast|exausht|exhoust)(s?)\b/gi,'exhaust$2'],[/\b(altenator|alternater|altinator|alternador)(s?)\b/gi,'alternator$2'],[/\b(radiater|raditor|radaitor)(s?)\b/gi,'radiator$2'],[/\b(fliter|filtre|fillter|filtter)(s?)\b/gi,'filter$2'],[/\b(calliper|calaper|caliber)(s?)\b/gi,'caliper$2'],[/\b(suspention|suspenion|suspension|suspenshun)\b/gi,'suspension'],[/\b(absorver|absober|absorbor)(s?)\b/gi,'absorber$2'],[/\b(battry|batery|battary)\b/gi,'battery'],[/\bsparkplug(s?)\b/gi,'spark plug$1'],[/\b(baring|bareing|berring)(s?)\b/gi,'bearing$2'],[/\b(whipper|wipper)(s?)\b/gi,'wiper$2'],[/\b(steer?ring|stearing)\b/gi,'steering'],[/\b(pollan|polen)\b/gi,'pollen'],[/\b(censor|senser)(s?)\b/gi,'sensor$2']];
+function fixSpelling(p){
+  if(detectSearchType(p)==='partnumber')return p;
+  return SPELL.reduce(function(s,r){return s.replace(r[0],r[1]);},String(p));
+}
+function spellNote(typed,part){return typed?'<div class="fitnote note">Showing results for <strong>'+esc(part)+'</strong>. You typed “'+esc(typed)+'”.</div>':'';}
 // GSF prices many brake discs one at a time, while eBay sellers mostly sell pairs
 var DISC_NOTE='Price for 1 disc, you need 2';
 function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\b/i.test(title||'')&&/\bdis[ck]\b/i.test(title||'');}
@@ -1545,7 +1555,7 @@ function renderResults(part,v){
   else if(!liveRows.length&&currentFilter!=='today')html+='<div class="fitnote">'+(detectSearchType(part)==='partnumber'?'We couldn\'t find that part number on eBay or at GSF. Check the number, or try the shops here.':'We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.')+'</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
   var groups=shopGroups(allCards);
-  html=(isTyreSearch(part)&&!tyreSizes(part).length?tyreBox(part):'')+tabs+shopBar(groups)+html;
+  html=(isTyreSearch(part)&&!tyreSizes(part).length?tyreBox(part):'')+spellNote(typedPart,part)+tabs+shopBar(groups)+html;
   groups.forEach(function(g,i){
     html+='<div id="shop'+i+'">'+g.first.map(makeRow).join('');
     if(g.more.length){
