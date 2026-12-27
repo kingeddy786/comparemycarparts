@@ -929,6 +929,9 @@ var TYPE_NOTE='Your car can take different filters. Match the number on your old
 function isNamedKit(title,part,v,fit){
   return fit==='exact'&&isServiceKit(part)&&titleNamesModel(title,v)&&/\bkits?\b/i.test(title)&&(oilGrades(title).length>0||/\bfilters?\b/i.test(title))&&!/gearbox|transmission|brake|cover|housing|motor ?cycle|motor ?bike/i.test(title);
 }
+// GSF prices many brake discs one at a time, while eBay sellers mostly sell pairs
+var DISC_NOTE='Price for 1 disc, you need 2';
+function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\b/i.test(title||'')&&/\bdis[ck]\b/i.test(title||'');}
 function gsfWanted(items,part,v){
   var want={},usual=usualMark(items.filter(function(r){return r.fit==='exact';}).map(function(r){return r.title;}),v);
   items.forEach(function(r){
@@ -1382,6 +1385,7 @@ function makeRow(opts){
   if(opts.kitWarn)html+='<div class="fit check">⚠ '+KIT_NOTE+'</div>';
   if(opts.fit&&!(opts.kitWarn&&opts.fit==='match'))html+='<div class="fit '+opts.fit+'">'+(opts.fit==='match'?'✓ '+esc(opts.fitText):'⚠ '+esc(opts.fitText))+'</div>';
   if(!opts.isBike&&(opts.isGsf?isSafetyPart(opts.part):opts.isLive&&isBrakePart(opts.part)))html+='<div class="fit check">'+shapeWarn(opts.part)+'</div>';
+  if(opts.isLive&&isSingleDisc(opts.partTitle,opts.part))html+='<div class="fit check">⚠ '+DISC_NOTE+'</div>';
   if(opts.typeNote)html+='<div class="fit check">⚠ '+TYPE_NOTE+'</div>';
   if(opts.pos)html+='<span class="pos">'+opts.pos+'</span>';
   html+='<div class="c-part-meta">';
@@ -1422,7 +1426,7 @@ function shopBar(groups){
   var t=priced?priced+' shop'+(priced===1?'':'s')+' with prices'+(links?', '+links+' more to check':''):links+' shops to check';
   return '<div class="shopbar"><div class="shopbar-t">'+t+'</div><div class="shopbar-g">'+groups.map(function(g,i){
     var r=g.first[0],logo='<span class="shopt-l">'+(LOGOS[g.n]||esc(g.n))+'</span>';
-    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+(r.kitPart?'<i>Filters from £'+Math.min.apply(null,g.first.map(function(x){return Number(x.totalPrice||x.price);})).toFixed(2)+'</i>':'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isTyreSearch(r.part)&&tyreCount(r.partTitle)>1?'<i>for '+tyreCount(r.partTitle)+' tyres</i>':''))+'</button>';
+    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+(r.kitPart?'<i>Filters from £'+Math.min.apply(null,g.first.map(function(x){return Number(x.totalPrice||x.price);})).toFixed(2)+'</i>':'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,r.part)?'<i>for 1 disc</i>':isTyreSearch(r.part)&&tyreCount(r.partTitle)>1?'<i>for '+tyreCount(r.partTitle)+' tyres</i>':''))+'</button>';
     return '<a class="shopt" href="'+esc(r.url)+'" target="_blank" rel="sponsored noopener" aria-label="Check price at '+esc(g.n)+'" onclick="trackClick(\''+esc(g.n.replace(/[\'\\]/g,''))+'\',\''+esc(r.part.replace(/[\'\\]/g,''))+'\',0)">'+logo+'<i>Check price →</i></a>';
   }).join('')+'</div></div>';
 }
