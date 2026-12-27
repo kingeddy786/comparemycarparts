@@ -151,7 +151,8 @@ var TOP_SOLD=50,infoRun=0;
 function isBundle(title,part){
   var t=String(title||''),pad=/\bpads?\b/i.test(part),disc=/\bdis[ck]s?\b/i.test(part);
   if(pad!==disc&&(/\bdis[ck]s?\b[^,]{0,14}?(\band\b|&|\+|\bwith\b|\/|,)[^,]{0,14}?\bpads?\b/i.test(t)||/\bpads?\b[^,]{0,14}?(\band\b|&|\+|\bwith\b|\/|,)[^,]{0,14}?\bdis[ck]s?\b/i.test(t)||/\bdis[ck]s\b.*\bpads?\b|\bpads?\b.*\bdis[ck]s\b/i.test(t)))return true;
-  return isFilterPart(part)&&/\bkit\b|\bservice\b/i.test(t);
+  if(/\bshock/i.test(part)&&!/spring/i.test(part)&&/\bsprings?\b|\bcoil ?overs?\b|\bassembly\b|\bcomplete\b/i.test(t))return true;
+  return isFilterPart(part)&&(/\bkit\b|\bservice\b/i.test(t));
 }
 function isTop(r){var i=r.info;return !!i&&!isBundle(r.partTitle,r.part)&&r.fit==='match'&&!r.isUsed&&i.stock!=='OUT'&&i.pct>=99&&i.score>=1000&&i.sold>=TOP_SOLD&&!(i.reviews>=3&&i.stars<4);}
 function infoText(i){
@@ -316,6 +317,15 @@ function isRelevantResult(title, partName){
   // splash guards, backing plates and disc screws are not brake discs
   var NOT_DISC=/\bsp?l?ash\b|\bpanels?\b|shield|\bguards?\b|back(ing)? ?plate|dust (cover|plate|cap)|\b(screws?|bolts?)\b|\bdisc lock/i;
   if(/\bbrake discs?\b/i.test(partName)&&NOT_DISC.test(title||'')&&!NOT_DISC.test(partName))return false;
+  // mounts, cushions, covers and bump stops are not shock absorbers, unless they come with one ("shock absorbers with top mounts")
+  var NOT_SHOCK=/\bcushions?\b|\b(strut |top |upper )?mount(s|ings?)?\b|\bcovers?\b|membrane|\bbellows?\b|\bboots?\b|gaiters?|bump ?stops?|\bbuffers?\b|\bbearings?\b|\bbush(es|ings?)?\b|\b(bolts?|nuts?)\b|protection kit|dust kit/i;
+  if(/\b(shock|strut)/i.test(partName)&&!NOT_SHOCK.test(partName)){
+    var ns=String(title||''),nm=ns.match(NOT_SHOCK),sm=ns.match(/\b(shock(er)?s?( absorbers?)?|struts?|dampers?)\b/i);
+    if(nm&&sm){
+      var gap=nm.index>sm.index?ns.slice(sm.index+sm[0].length,nm.index):ns.slice(nm.index+nm[0].length,sm.index);
+      if(!/\+|&|\b(and|with|without|plus|inc|incl|including|excl|no)\b/i.test(gap))return false;
+    }
+  }
   var core = coreNouns(partName);
   if(core.length===0) return true;
   for(var i=0;i<core.length;i++){
