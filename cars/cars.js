@@ -332,6 +332,7 @@ function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifree
 // Clutch plates are nearly always sold in a kit with the cover, so both searches show kits
 function isClutchSetSearch(p){return /\bclutch (kit|plate|disc)s?\b/i.test(p)&&!/friction|cover|pressure|slave|master|flywheel|bolt|tool/i.test(p);}
 // Friction plate packs for the inside of an automatic (DSG) or motorbike gearbox, not a clutch for a manual car
+var CLUTCH_NOTE='<strong>Clutch plates are usually sold as a kit</strong> with the cover, so we show kits too.';
 function isGearboxPlates(t){return /\bfriction\b|\bclutch plates\b|\bclutch plate (set|pack|kit)\b|\bsteels\b/i.test(t||'')&&!/cover/i.test(t||'');}
 function isClutchBit(t){return /\bclutch (slave|master|hydraulic|pedal|cable|hose|pipe|release|fork|lever|line|bleed)/i.test(t||'')&&!/\bclutch kit\b|\bplate\b/i.test(t||'');}
 function clutchKitTitle(t){return String(t||'').replace(/\b(with|inc(l|luding)?|free|and)?\.? ?(alignment|aligning|centering|centring) tool\b/gi,' ').replace(/\b(cover|pressure plate|bearing|csc|bolts?)\b/gi,' ').replace(/\bplate\b/gi,' ');}
@@ -377,6 +378,9 @@ function isRelevantResult(title, partName){
   // mounts, cushions, covers and bump stops are not shock absorbers, unless they come with one ("shock absorbers with top mounts")
   var NOT_SHOCK=/\bcushions?\b|\b(strut |top |upper )?mount(s|ings?)?\b|\bcovers?\b|membrane|\bbellows?\b|\bboots?\b|gaiters?|bump ?stops?|\bbuffers?\b|\bbearings?\b|\bbush(es|ings?)?\b|\b(bolts?|nuts?)\b|protection kit|dust kit/i;
   if(/\b(shock|strut)/i.test(partName)&&!NOT_SHOCK.test(partName)){
+    // "Shock absorber assembly kit" is the parts trade name for dust covers and bump stops. "Strut Su" is "Strut Support" cut short
+    if(/\bshock absorbers? (assembly|fitting|mounting|repair|service|dust|protection) kit\b/i.test(title||'')&&!/\bsprings?\b|\bstruts?\b|\bcomplete\b|\bpair\b/i.test(title||''))return false;
+    if(/\bstrut su(p\w*)?(?![\w])/i.test(title||''))return false;
     var ns=String(title||''),nm=ns.match(NOT_SHOCK),sm=ns.match(/\b(shock(er)?s?( absorbers?)?|struts?|dampers?)\b/i);
     if(nm&&sm){
       var gap=nm.index>sm.index?ns.slice(sm.index+sm[0].length,nm.index):ns.slice(nm.index+nm[0].length,sm.index);
@@ -751,6 +755,7 @@ async function go(){
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
     var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+spellNote(typed,part)+tabs+bar;
     if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
+    if(/\bclutch (plate|disc)s?\b/i.test(part)&&isClutchSetSearch(part))h+='<p class="note">'+CLUTCH_NOTE+'</p>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
     function rowHtml(c){
