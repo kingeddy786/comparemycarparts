@@ -145,13 +145,44 @@ function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\
 // Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
 function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
+// "Top rated": most sold on eBay, only from sellers with 99%+ positive feedback. Every number comes from eBay, never filled in.
+var TOP_SOLD=10,infoRun=0;
+function isTop(r){var i=r.info;return !!i&&r.fit==='match'&&!r.isUsed&&i.stock!=='OUT'&&i.pct>=99&&i.score>=1000&&i.sold>=TOP_SOLD&&!(i.reviews>=3&&i.stars<4);}
+function infoText(i){
+  if(!i)return '';
+  var t=[];
+  if(i.sold>=TOP_SOLD)t.push(Number(i.sold).toLocaleString('en-GB')+' sold');
+  if(i.reviews>=3)t.push('Part '+Number(i.stars).toFixed(1)+' out of 5 ('+Number(i.reviews).toLocaleString('en-GB')+' reviews)');
+  if(i.score>=100&&i.pct>0)t.push('Seller '+Number(i.pct)+'% positive');
+  return t.join(' · ');
+}
+// Fills in r.info for up to 12 new eBay listings that match the car. Resolves true when something was added.
+async function fetchInfo(items,part){
+  if(!canSort(part))return false;
+  var list=items.filter(function(r){return !r.isUsed&&!r.isGsf&&!r.isFeed&&/^v1\|\d+\|\d+$/.test(r.itemId||'');});
+  list=list.slice().sort(function(a,b){return (a.pop===undefined?99:a.pop)-(b.pop===undefined?99:b.pop);}).slice(0,12);
+  if(!list.length)return false;
+  try{
+    var d=await (await fetch(WORKER_URL+'/ebay-info?ids='+encodeURIComponent(list.map(function(r){return r.itemId;}).join(',')))).json(),n=0;
+    list.forEach(function(r){var i=d.info&&d.info[r.itemId];if(i){r.info=i;if(i.stock==='IN')r.inStock=true;n++;}});
+    return n>0;
+  }catch(e){return false;}
+}
+// Redraws the results without closing any "See more" list the visitor has opened
+function keepOpen(draw){
+  var ids=[].map.call(document.querySelectorAll('[id^="more"]'),function(m){return m.hidden?'':m.id;}).filter(Boolean);
+  draw();
+  ids.forEach(function(id){var m=document.getElementById(id);if(m&&m.hidden&&m.previousElementSibling)m.previousElementSibling.click();});
+}
 function orderRows(rows,mode,part,v){
   var safe=isSafetyPart(part);
   function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1);}
   var out=rows.slice().sort(function(a,b){
     if(a.fit!==b.fit)return a.fit==='match'?-1:1;
     if(!!a.isUsed!==!!b.isUsed&&(mode!=='cheap'||safe))return a.isUsed?1:-1;
-    return (mode==='best'?score(a)-score(b):0)||rowCost(a,part)-rowCost(b,part);
+    if(mode==='top'&&isTop(a)!==isTop(b))return isTop(a)?-1:1;
+    if(mode==='top'&&isTop(a)&&a.info.sold!==b.info.sold)return b.info.sold-a.info.sold;
+    return (mode!=='cheap'?score(a)-score(b):0)||rowCost(a,part)-rowCost(b,part);
   });
   if(mode==='cheap')return out;
   // GSF filters keep their own order: one of each type first
@@ -165,7 +196,7 @@ function sortTabs(rows,mode,part,v){
     var r=orderRows(rows,m,part,v)[0];
     return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,part)?'<i>for 1 disc</i>':'')+'</button>';
   }
-  return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF prices don\'t include delivery.':''))+'</p></div>';
+  return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+(rows.some(isTop)?tab('top','Top rated'):'')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':mode==='top'?'Most sold on eBay first, from sellers with 99% or more positive feedback.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF prices don\'t include delivery.':''))+'</p></div>';
 }
 function gsfWanted(items,part,v){
   var want={},usual=usualMark(items.filter(function(r){return r.fit==='exact';}).map(function(r){return r.title;}),v);
@@ -604,7 +635,7 @@ async function go(){
   if(byNumber)v={make:'',model:'',year:'',raw:{}};
   note(byNumber?'Looking up part number '+esc(part)+'…':'Checking live prices for your '+esc(name)+'…');
   try{
-    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(byNumber?part.split(' ').join(''):part)+'&vehicle='+encodeURIComponent(byNumber?'':name)+'&type='+(byNumber?'partnumber':'name')+(byNumber||isUniversalPart(part)?'':'&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
+    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(byNumber?part.split(' ').join(''):part)+'&vehicle='+encodeURIComponent(byNumber?'':name)+'&type='+(byNumber?'partnumber':'name')+(byNumber||isUniversalPart(part)?'':'&top=1&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
     if(!r.ok)throw 0;
     var d=await r.json();if(me!==run)return;
     var numberSeen=byNumber&&(d.items||[]).some(function(x){return !x.isUsed&&titleHasNumber(x.title,part);});
@@ -619,7 +650,7 @@ async function go(){
       rows=rows.map(function(x){return x.gsfRank!==undefined&&!x.kitPart?rk.shift():x;});
     }
     redraw=function(){
-    var cards=rows.map(function(x){return {fit:'match',fitYears:!!(x.isGsf?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,row:x};});
+    var cards=rows.map(function(x){return {fit:'match',fitYears:!!(x.isGsf?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,info:x.info,row:x};});
     var tabs=sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
     if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
     ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty')return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
@@ -633,7 +664,7 @@ async function go(){
     function rowHtml(c){
       var x=c.row,h='';
       if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'GSF lists this under part number '+esc(x.gsfNo):(x.kitPart?esc(x.kitPart)+' only, not a full kit. ':'')+'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+(isSingleDisc(x.title,part)?'<div class="w">⚠ '+DISC_NOTE+'</div>':'')+(x.gsfTypes>1?'<div class="w">⚠ '+TYPE_NOTE+'</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return h;}
-      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div>'+(!byNumber&&isServiceKit(part)&&kitOilTypes>1?'<div class="w">⚠ '+KIT_NOTE+'</div>':'<div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div>')+'<div class="s">eBay seller: '+esc(x.seller)+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+(isSingleDisc(x.title,part)?'. '+DISC_NOTE:'')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
+      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div>'+(!byNumber&&isServiceKit(part)&&kitOilTypes>1?'<div class="w">⚠ '+KIT_NOTE+'</div>':'<div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div>')+(infoText(x.info)?'<div class="soldby">'+esc(infoText(x.info))+'</div>':'')+'<div class="s">eBay seller: '+esc(x.seller)+(x.inStock?'. In stock':'')+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+(isSingleDisc(x.title,part)?'. '+DISC_NOTE:'')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
       return h;
     }
     groups.forEach(function(g,i){
@@ -645,6 +676,7 @@ async function go(){
     out.innerHTML=h;
     };
     redraw();
+    fetchInfo(rows,part).then(function(ok){if(ok&&me===run)keepOpen(redraw);});
   }catch(e){if(me===run)note('We couldn\'t load prices just now. Please try again in a minute.');}
 }
 btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on');x.removeAttribute('aria-pressed');});b.classList.add('on');b.setAttribute('aria-pressed','true');part=b.textContent;typed='';go();if(yr.value)out.scrollIntoView({behavior:'smooth',block:'start'});});});
