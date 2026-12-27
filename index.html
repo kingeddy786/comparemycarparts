@@ -1179,6 +1179,17 @@ function isOilPart(p){return /\boil\b/i.test(p)&&oilGrades(p).length>0;}
 // Parts that wear out are only worth buying new
 function isWearPart(p){return /\bbrake (pad|dis[ck]|shoe)s?\b|\b(oil|air|cabin|pollen|fuel) filters?\b|\b(spark|glow) ?plugs?\b|\bwiper blades?\b|\b(timing|cam|drive|fan|aux|auxiliary|alternator) belts?\b|\bclutch (kit|plate|disc)s?\b/i.test(p)&&!/housing|box|sensor|lead|cable|socket|tool|cover|cap\b|carrier|bracket/i.test(p);}
 function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
+// Whole bumpers, not the crash bar behind it, the lip under it, or brackets, guards and trims.
+// "Bumper kit with grilles" is still a bumper, so anything after with, + or & doesn't count against it.
+var BUMPER_BIT=/reinforc|crash ?(bar|beam)|impact ?(bar|beam)|\bbeam\b|cross ?member|\bcarrier\b|slam panel|\blips?\b|splitter|spoiler|valance|diffuser|deflector|under ?tray|\bskirt\b|\bguards?\b|protector|protection|\bmount(s|ings?)?\b|brackets?|\bclips?\b|\bbolts?\b|\btrims?\b|surrounds?|\bstrips?\b|mould(ing)?s?\b|\bcorner\b|\binserts?\b|\btow(ing)?\b|sticker|badge|\bsensors?\b|absorber|\bfoam\b|\bgrill(e|es|s)?\b|\bvents?\b|\bsupports?\b|repair/i;
+function isBumperSearch(p){return /\bbumpers?\b/i.test(p)&&!BUMPER_BIT.test(p)&&!/cover/i.test(p);}
+function isBumperBit(title){
+  var t=String(title||'');
+  if(!/\bbumpers?\b/i.test(t)||/door bumper|bumper car|motor ?cycle|\bfoot ?peg/i.test(t))return true;
+  var own=t.split(/\bwith(?:out)?\b|\bw\/|\+|\binc(?:l|luding)?\b|\bno\b/i)[0];
+  if(/\bprimed\b|\bcomplete\b|\bbumper kit\b|ready (2|to) paint/i.test(t))own=own.replace(/\bgrill(e|es|s)?\b|\btrims?\b|\bsurrounds?\b/gi,' ');
+  return !/\bbumpers?\b/i.test(own)||BUMPER_BIT.test(own);
+}
 // Clutch plates are nearly always sold in a kit with the cover, so both searches show kits
 function isClutchSetSearch(p){return /\bclutch (kit|plate|disc)s?\b/i.test(p)&&!/friction|cover|pressure|slave|master|flywheel|bolt|tool/i.test(p);}
 // Friction plate packs for the inside of an automatic (DSG) or motorbike gearbox, not a clutch for a manual car
@@ -1217,6 +1228,7 @@ function sideBar(titles,side,part){
 function isRelevantResult(title, partName){
   if(isTyreSearch(partName))return isRealTyre(title,partName);
   if(isMirrorSearch(partName))return !isMirrorBit(title);
+  if(isBumperSearch(partName))return !isBumperBit(title);
   if(isClutchSetSearch(partName)){
     if(isGearboxPlates(title)||isClutchBit(title))return false;
     // sellers list what is in the box, "Clutch Kit (Cover+Plate+CSC)". Those words are not a wrong part here
