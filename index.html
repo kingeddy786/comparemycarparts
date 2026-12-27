@@ -957,12 +957,12 @@ function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
 function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
 // "Top rated": most sold on eBay, only from sellers with 99%+ positive feedback. Every number comes from eBay, never filled in.
-var TOP_SOLD=10,infoRun=0;
+var TOP_SOLD=50,infoRun=0;
 function isTop(r){var i=r.info;return !!i&&r.fit==='match'&&!r.isUsed&&i.stock!=='OUT'&&i.pct>=99&&i.score>=1000&&i.sold>=TOP_SOLD&&!(i.reviews>=3&&i.stars<4);}
 function infoText(i){
   if(!i)return '';
   var t=[];
-  if(i.sold>=TOP_SOLD)t.push(Number(i.sold).toLocaleString('en-GB')+' sold');
+  if(i.sold>=10)t.push(Number(i.sold).toLocaleString('en-GB')+' sold');
   if(i.reviews>=3)t.push('Part '+Number(i.stars).toFixed(1)+' out of 5 ('+Number(i.reviews).toLocaleString('en-GB')+' reviews)');
   if(i.score>=100&&i.pct>0)t.push('Seller '+Number(i.pct)+'% positive');
   return t.join(' · ');
