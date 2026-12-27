@@ -149,7 +149,9 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .sortt b{font-weight:900;font-size:1.08rem;}
 .sortt i{font-style:normal;font-weight:700;font-size:.74rem;margin-left:5px;display:inline-block;}
 .soldby{font-family:'Nunito',sans-serif;font-weight:800;font-size:.8rem;line-height:1.35;color:#0A2A66;margin-top:4px;text-align:left;}
-.sortt em{display:block;font-style:normal;font-weight:700;font-size:.8rem;margin-top:2px;}
+.sortt em{display:flex;align-items:center;justify-content:center;height:34px;margin-top:6px;background:#fff;border-radius:7px;font-style:normal;font-weight:800;font-size:.8rem;color:var(--dk);overflow:hidden;}
+.sortt em[data-shop="eBay"] svg{transform:translateX(20%);}
+.sortt em svg{height:26px;width:auto;max-width:90%;}.sortt em img{height:30px;width:auto;max-width:90%;}
 .sortt.on{background:var(--bl);border-color:var(--bl);color:#fff;}
 .sortt:focus-visible{outline:3px solid #FFD100;outline-offset:2px;}
 .sortbar p{font-size:.8rem;color:#4A5876;margin:7px 0 0;text-align:left;}
@@ -1012,8 +1014,8 @@ function sortTabs(rows,mode,part,v){
   rows=rows.filter(function(r){return !r.kitPart;});
   if(rows.length<2||!canSort(part))return '';
   function tab(m,name){
-    var r=orderRows(rows,m,part,v)[0];
-    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,part)?'<i>for 1 disc</i>':'')+'<em>from '+esc(String((r.sup&&r.sup.n)||'eBay').replace(/ Car Parts$/,''))+'</em></button>';
+    var r=orderRows(rows,m,part,v)[0],shop=(r.sup&&r.sup.n)||'eBay';
+    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-label="'+name+' £'+Number(r.totalPrice||r.price).toFixed(2)+(isSingleDisc(r.partTitle,part)?' for 1 disc':'')+' from '+esc(shop)+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,part)?'<i>for 1 disc</i>':'')+'<em data-shop="'+esc(shop)+'">'+(LOGOS[shop]||esc(shop))+'</em></button>';
   }
   return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+(rows.some(isTop)?tab('top','Top rated'):'')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':mode==='top'?'Most sold on eBay first, from sellers with 99% or more positive feedback.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF prices don\'t include delivery.':''))+'</p></div>';
 }
