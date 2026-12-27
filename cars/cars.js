@@ -332,6 +332,7 @@ function isMirrorBit(title){
   var t=String(title||'');
   if(!/mirror/i.test(t)||/rear ?view|interior|blind ?spot|towing|baby|dash ?cam/i.test(t))return true;
   if(/\bcover caps?\b|\bmirror (cover )?caps?\b|\bcaps covers?\b/i.test(t))return true;
+  if(/\b(fold(ing)?|mirror|adjust\w*) (motor|actuator)|control (unit|module)|\bwiring\b|\bloom\b|\bharness\b/i.test(t))return true;
   if(/\bglass\b/i.test(t)&&!/\b(with|inc|incl|including)\b.{0,12}glass|complete/i.test(t))return true;
   if(/electric|heated|power ?fold|folding|\bmanual\b|complete|\bfull\b|\bwhole\b/i.test(t))return false;
   return MIRROR_BIT.test(t);
