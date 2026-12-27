@@ -167,6 +167,8 @@ function isBundle(title,part){
   var t=String(title||''),pad=/\bpads?\b/i.test(part),disc=/\bdis[ck]s?\b/i.test(part);
   if(pad!==disc&&(/\bdis[ck]s?\b[^,]{0,14}?(\band\b|&|\+|\bwith\b|\/|,)[^,]{0,14}?\bpads?\b/i.test(t)||/\bpads?\b[^,]{0,14}?(\band\b|&|\+|\bwith\b|\/|,)[^,]{0,14}?\bdis[ck]s?\b/i.test(t)||/\bdis[ck]s\b.*\bpads?\b|\bpads?\b.*\bdis[ck]s\b/i.test(t)))return true;
   if(/\bshock/i.test(part)&&!/spring/i.test(part)&&/\bsprings?\b|\bcoil ?overs?\b|\bassembly\b|\bcomplete\b/i.test(t))return true;
+  // a clutch with a flywheel costs hundreds more than a clutch kit
+  if(/\bclutch/i.test(part)&&!/flywheel|\bdmf\b/i.test(part)&&/fly ?wheel|\bdmf\b/i.test(t))return true;
   return isFilterPart(part)&&(/\bkit\b|\bservice\b/i.test(t));
 }
 function isTop(r){var i=r.info;return !!i&&!isBundle(r.partTitle,r.part)&&r.fit==='match'&&!r.isUsed&&i.stock!=='OUT'&&i.pct>=99&&i.score>=1000&&i.sold>=TOP_SOLD&&!(i.reviews>=3&&i.stars<4);}
@@ -327,6 +329,12 @@ function isOilPart(p){return /\boil\b/i.test(p)&&oilGrades(p).length>0;}
 // Parts that wear out are only worth buying new
 function isWearPart(p){return /\bbrake (pad|dis[ck]|shoe)s?\b|\b(oil|air|cabin|pollen|fuel) filters?\b|\b(spark|glow) ?plugs?\b|\bwiper blades?\b|\b(timing|cam|drive|fan|aux|auxiliary|alternator) belts?\b|\bclutch (kit|plate|disc)s?\b/i.test(p)&&!/housing|box|sensor|lead|cable|socket|tool|cover|cap\b|carrier|bracket/i.test(p);}
 function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
+// Clutch plates are nearly always sold in a kit with the cover, so both searches show kits
+function isClutchSetSearch(p){return /\bclutch (kit|plate|disc)s?\b/i.test(p)&&!/friction|cover|pressure|slave|master|flywheel|bolt|tool/i.test(p);}
+// Friction plate packs for the inside of an automatic (DSG) or motorbike gearbox, not a clutch for a manual car
+function isGearboxPlates(t){return /\bfriction\b|\bclutch plates\b|\bclutch plate (set|pack|kit)\b|\bsteels\b/i.test(t||'')&&!/cover/i.test(t||'');}
+function isClutchBit(t){return /\bclutch (slave|master|hydraulic|pedal|cable|hose|pipe|release|fork|lever|line|bleed)/i.test(t||'')&&!/\bclutch kit\b|\bplate\b/i.test(t||'');}
+function clutchKitTitle(t){return String(t||'').replace(/\b(with|inc(l|luding)?|free|and)?\.? ?(alignment|aligning|centering|centring) tool\b/gi,' ').replace(/\b(cover|pressure plate|bearing|csc|bolts?)\b/gi,' ').replace(/\bplate\b/gi,' ');}
 // Whole door mirrors, not covers, trims, glass or brackets. The eBay worker has the same rule.
 var MIRROR_BIT=/\b(covers?|caps?|trims?|frames?|brackets?|casings?|lens|surround|housings?|glass|turn signal|indicators?|cameras?|switch|motor|actuator|connector)\b/i;
 function isMirrorSearch(p){return /\b(door|wing|side) mirrors?\b/i.test(p)&&!MIRROR_BIT.test(p);}
@@ -356,6 +364,11 @@ function sideBar(titles,side,part){
 function isRelevantResult(title, partName){
   if(isTyreSearch(partName))return isRealTyre(title,partName);
   if(isMirrorSearch(partName))return !isMirrorBit(title);
+  if(isClutchSetSearch(partName)){
+    if(isGearboxPlates(title)||isClutchBit(title))return false;
+    // sellers list what is in the box, "Clutch Kit (Cover+Plate+CSC)". Those words are not a wrong part here
+    if(/\bkits?\b/i.test(title||'')){partName='Clutch Kit';title=clutchKitTitle(title);}
+  }
   if(isOilPart(partName))return oilGrades(title).indexOf(oilGrades(partName)[0])!==-1&&!/motor ?cycle|motor ?bike|\bmoto\b|\b[24]t\b|\b(2|4|two|four)[ -]?stroke|scooter|marine|outboard|mower|garden|tractor|gear ?(box)? ?oil|transmission|fork oil|\bused\b|empty|sticker/i.test(title||'');
   var t = ' ' + (title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
   // splash guards, backing plates and disc screws are not brake discs
