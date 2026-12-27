@@ -14,7 +14,6 @@ footer{background:var(--dk);color:#C4CFE8;padding:26px 18px;font-size:.88rem}foo
 .sortt i{font-style:normal;font-weight:700;font-size:.74rem;margin-left:5px;display:inline-block;}
 .soldby{font-family:'Nunito',sans-serif;font-weight:800;font-size:.8rem;line-height:1.35;color:#0A2A66;margin-top:4px;text-align:left;}
 .sortt em{display:flex;align-items:center;justify-content:center;height:34px;margin-top:6px;background:#fff;border-radius:7px;font-style:normal;font-weight:800;font-size:.8rem;color:var(--dk);overflow:hidden;}
-.sortt em[data-shop="eBay"] svg{transform:translateX(20%);}
 .sortt em svg{height:26px;width:auto;max-width:90%;}.sortt em img{height:30px;width:auto;max-width:90%;}
 .sortt.on{background:var(--bl);border-color:var(--bl);color:#fff;}
 .sortt:focus-visible{outline:3px solid #FFD100;outline-offset:2px;}
