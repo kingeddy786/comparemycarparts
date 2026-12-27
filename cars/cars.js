@@ -142,6 +142,16 @@ function spellNote(typed,part){return typed?'<div class="fitnote note">Showing r
 // GSF prices many brake discs one at a time, while eBay sellers mostly sell pairs
 var DISC_NOTE='Price for 1 disc, you need 2';
 function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\b/i.test(title||'')&&/\bdis[ck]\b/i.test(title||'');}
+// Shock absorbers are often sold for one side only. Only said when the title makes it clear.
+var SHOCK_NOTE='Price for 1 side. They are usually changed in pairs';
+function isSingleShock(title,part){
+  var t=String(title||'').replace(/\b(left|right)[ -]hand[ -]drive\b|\btwin[ -]?tube\b/gi,' ');
+  if(!/\bshock|\bstruts?\b/i.test(part)||!/\bshock|\bstruts?\b|\bdampers?\b/i.test(t)||!isRelevantResult(title,part))return false;
+  if(/\bpairs?\b|\b(2|two|4|four) ?(x|\*|×|pcs?|pieces?)(?![a-z])|\bx ?[24]\b|\bset\b|\bboth\b|\bkit\b|\babsorbers\b|\bshocks\b|\bleft\b.{0,8}\bright\b|\bright\b.{0,8}\bleft\b|\b(l|lh|n\/s) ?[&+\/] ?(r|rh|o\/s)\b/i.test(t))return false;
+  return /\bsingle\b|\bx ?1\b|\b1 ?x\b|\bleft\b|\bright\b|\b(lh|rh|lhs|rhs|nsf|osf|nsr|osr)\b|\bn\/s\b|\bo\/s\b|\bpassenger\b|\bdriver'?s?\b|\b(near|off) ?-?side\b/i.test(t);
+}
+function unitText(title,part){return isSingleDisc(title,part)?'for 1 disc':isSingleShock(title,part)?'for 1 side':'';}
+function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:'';}
 // Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
 function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
@@ -201,7 +211,7 @@ function sortTabs(rows,mode,part,v){
   if(rows.length<2||!canSort(part))return '';
   function tab(m,name){
     var r=orderRows(rows,m,part,v)[0],shop=(r.sup&&r.sup.n)||'eBay';
-    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-label="'+name+' £'+Number(r.totalPrice||r.price).toFixed(2)+(isSingleDisc(r.partTitle,part)?' for 1 disc':'')+' from '+esc(shop)+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,part)?'<i>for 1 disc</i>':'')+'<em data-shop="'+esc(shop)+'">'+(LOGOS[shop]||esc(shop))+'</em></button>';
+    return '<button type="button" class="sortt'+(m===mode?' on':'')+'" aria-label="'+name+' £'+Number(r.totalPrice||r.price).toFixed(2)+(unitText(r.partTitle,part)?' '+unitText(r.partTitle,part):'')+' from '+esc(shop)+'" aria-pressed="'+(m===mode)+'" onclick="setSort(\''+m+'\')"><span>'+name+'</span><b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(unitText(r.partTitle,part)?'<i>'+unitText(r.partTitle,part)+'</i>':'')+'<em data-shop="'+esc(shop)+'">'+(LOGOS[shop]||esc(shop))+'</em></button>';
   }
   return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+(rows.some(isTop)?tab('top','Top rated'):'')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':mode==='top'?'Most sold on eBay first, from sellers with 99% or more positive feedback.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF prices don\'t include delivery.':''))+'</p></div>';
 }
@@ -616,8 +626,14 @@ function shopBar(groups){
   var priced=groups.filter(function(g){return g.live;}).length,links=groups.length-priced;
   var t=priced?priced+' shop'+(priced===1?'':'s')+' with prices'+(links?', '+links+' more to check':''):links+' shops to check';
   return '<div class="shopbar"><div class="shopbar-t">'+t+'</div><div class="shopbar-g">'+groups.map(function(g,i){
-    var r=g.first[0],logo='<span class="shopt-l">'+(LOGOS[g.n]||esc(g.n))+'</span>';
-    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' £'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+(r.kitPart?'<i>Filters from £'+Math.min.apply(null,g.first.map(function(x){return Number(x.totalPrice||x.price);})).toFixed(2)+'</i>':'<b>£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(isSingleDisc(r.partTitle,r.part)?'<i>for 1 disc</i>':isTyreSearch(r.part)&&tyreCount(r.partTitle)>1?'<i>for '+tyreCount(r.partTitle)+' tyres</i>':''))+'</button>';
+    var r=g.first[0],from='',low;
+    // GSF lists one filter of each type first, so its first price is not always its lowest
+    if(g.live&&r.isGsf&&!r.kitPart){
+      low=g.first.concat(g.more).filter(function(x){return x.fit===r.fit;}).sort(function(a,b){return rowCost(a,a.part)-rowCost(b,b.part);})[0];
+      if(low&&rowCost(low,low.part)<rowCost(r,r.part)){r=low;from='from ';}
+    }
+    var logo='<span class="shopt-l">'+(LOGOS[g.n]||esc(g.n))+'</span>';
+    if(g.live)return '<button type="button" class="shopt" aria-label="'+esc(g.n)+' '+from+'£'+Number(r.totalPrice||r.price).toFixed(2)+'" onclick="goTo(\'shop'+i+'\')">'+logo+(r.kitPart?'<i>Filters from £'+Math.min.apply(null,g.first.map(function(x){return Number(x.totalPrice||x.price);})).toFixed(2)+'</i>':'<b>'+(from?'<small>from</small> ':'')+'£'+Number(r.totalPrice||r.price).toFixed(2)+'</b>'+(unitText(r.partTitle,r.part)?'<i>'+unitText(r.partTitle,r.part)+'</i>':isTyreSearch(r.part)&&tyreCount(r.partTitle)>1?'<i>for '+tyreCount(r.partTitle)+' tyres</i>':''))+'</button>';
     return '<a class="shopt" href="'+esc(r.url)+'" target="_blank" rel="sponsored noopener" aria-label="Check price at '+esc(g.n)+'" onclick="trackClick(\''+esc(g.n.replace(/[\'\\]/g,''))+'\',\''+esc(r.part.replace(/[\'\\]/g,''))+'\',0)">'+logo+'<i>Check price →</i></a>';
   }).join('')+'</div></div>';
 }
@@ -679,8 +695,8 @@ async function go(){
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
     function rowHtml(c){
       var x=c.row,h='';
-      if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'GSF lists this under part number '+esc(x.gsfNo):(x.kitPart?esc(x.kitPart)+' only, not a full kit. ':'')+'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+(isSingleDisc(x.title,part)?'<div class="w">⚠ '+DISC_NOTE+'</div>':'')+(x.gsfTypes>1?'<div class="w">⚠ '+TYPE_NOTE+'</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return h;}
-      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div>'+(!byNumber&&isServiceKit(part)&&kitOilTypes>1?'<div class="w">⚠ '+KIT_NOTE+'</div>':'<div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div>')+(infoText(x.info)?'<div class="soldby">'+esc(infoText(x.info))+'</div>':'')+'<div class="s">eBay seller: '+esc(x.seller)+(x.inStock?'. In stock':'')+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+(isSingleDisc(x.title,part)?'. '+DISC_NOTE:'')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
+      if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'GSF lists this under part number '+esc(x.gsfNo):(x.kitPart?esc(x.kitPart)+' only, not a full kit. ':'')+'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+(unitNote(x.title,part)?'<div class="w">⚠ '+unitNote(x.title,part)+'</div>':'')+(x.gsfTypes>1?'<div class="w">⚠ '+TYPE_NOTE+'</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">Check delivery at GSF</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return h;}
+      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div>'+(!byNumber&&isServiceKit(part)&&kitOilTypes>1?'<div class="w">⚠ '+KIT_NOTE+'</div>':'<div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div>')+(infoText(x.info)?'<div class="soldby">'+esc(infoText(x.info))+'</div>':'')+'<div class="s">eBay seller: '+esc(x.seller)+(x.inStock?'. In stock':'')+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+(unitNote(x.title,part)?'. '+unitNote(x.title,part):'')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
       return h;
     }
     groups.forEach(function(g,i){
