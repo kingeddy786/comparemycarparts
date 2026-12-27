@@ -325,8 +325,20 @@ function coreNouns(partName){
 function oilGrades(t){var out=[],re=/(?:^|[^\d])(\d{1,2})\s?w\s?[-\/]?\s?(\d{2})(?!\d)/gi,m;while((m=re.exec(String(t||''))))out.push(m[1]+'w'+m[2]);return out;}
 function isOilPart(p){return /\boil\b/i.test(p)&&oilGrades(p).length>0;}
 function isFluidPart(p){return (isOilPart(p)||/engine oil|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
+// Whole door mirrors, not covers, trims, glass or brackets. The eBay worker has the same rule.
+var MIRROR_BIT=/\b(covers?|caps?|trims?|frames?|brackets?|casings?|lens|surround|housings?|glass|turn signal|indicators?|cameras?|switch|motor|actuator|connector)\b/i;
+function isMirrorSearch(p){return /\b(door|wing|side) mirrors?\b/i.test(p)&&!MIRROR_BIT.test(p);}
+function isMirrorBit(title){
+  var t=String(title||'');
+  if(!/mirror/i.test(t)||/rear ?view|interior|blind ?spot|towing|baby|dash ?cam/i.test(t))return true;
+  if(/\bcover caps?\b|\bmirror (cover )?caps?\b|\bcaps covers?\b/i.test(t))return true;
+  if(/\bglass\b/i.test(t)&&!/\b(with|inc|incl|including)\b.{0,12}glass|complete/i.test(t))return true;
+  if(/electric|heated|power ?fold|folding|\bmanual\b|complete|\bfull\b|\bwhole\b/i.test(t))return false;
+  return MIRROR_BIT.test(t);
+}
 function isRelevantResult(title, partName){
   if(isTyreSearch(partName))return isRealTyre(title,partName);
+  if(isMirrorSearch(partName))return !isMirrorBit(title);
   if(isOilPart(partName))return oilGrades(title).indexOf(oilGrades(partName)[0])!==-1&&!/motor ?cycle|motor ?bike|\bmoto\b|\b[24]t\b|\b(2|4|two|four)[ -]?stroke|scooter|marine|outboard|mower|garden|tractor|gear ?(box)? ?oil|transmission|fork oil|\bused\b|empty|sticker/i.test(title||'');
   var t = ' ' + (title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
   // splash guards, backing plates and disc screws are not brake discs
