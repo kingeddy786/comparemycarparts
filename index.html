@@ -28,7 +28,7 @@
 {"@context":"https://schema.org","@type":"WebSite","name":"CompareMyCarParts.com","url":"https://comparemycarparts.com/","description":"Compare car parts prices from 11 approved UK affiliate partners.","inLanguage":"en-GB","publisher":{"@type":"Organization","name":"COMPAREMYCARPARTS LTD"}}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I compare car parts prices?","acceptedAnswer":{"@type":"Answer","text":"Enter your reg plate, then search for the part you need. We instantly compare prices from 11 approved UK affiliate partners including eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed and Tyres UK."}},{"@type":"Question","name":"Is CompareMyCarParts.com free?","acceptedAnswer":{"@type":"Answer","text":"Yes, completely free. We earn a small referral fee when you click through to buy at zero extra cost to you."}},{"@type":"Question","name":"Do you show used parts too?","acceptedAnswer":{"@type":"Answer","text":"Yes! We show both new and used parts. Used options come from eBay sellers."}},{"@type":"Question","name":"How do I know parts will fit?","acceptedAnswer":{"@type":"Answer","text":"We use your reg to identify your car, then compare it with the seller's listing title. We hide listings for other makes, and mark anything we can't match. Always check the part number and the seller's fitment details before you buy."}},{"@type":"Question","name":"Which suppliers do you compare?","acceptedAnswer":{"@type":"Answer","text":"eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed UK, 4x4 Predator, The Green Spark Plug Company, Tyres UK, mytyres.co.uk, Norfolk Prestige Car Parts UK and My Motor World."}}]}
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I compare car parts prices?","acceptedAnswer":{"@type":"Answer","text":"Enter your reg plate, then search for the part you need. We instantly compare prices from 11 approved UK affiliate partners including eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed and Tyres UK."}},{"@type":"Question","name":"Is CompareMyCarParts.com free?","acceptedAnswer":{"@type":"Answer","text":"Yes, completely free. We earn a small referral fee when you click through to buy at zero extra cost to you."}},{"@type":"Question","name":"Do you show used parts too?","acceptedAnswer":{"@type":"Answer","text":"Yes. New parts show first. Tap the Used button to see second-hand parts from eBay sellers."}},{"@type":"Question","name":"How do I know parts will fit?","acceptedAnswer":{"@type":"Answer","text":"We use your reg to identify your car, then compare it with the seller's listing title. We hide listings for other makes, and mark anything we can't match. Always check the part number and the seller's fitment details before you buy."}},{"@type":"Question","name":"Which suppliers do you compare?","acceptedAnswer":{"@type":"Answer","text":"eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed UK, 4x4 Predator, The Green Spark Plug Company, Tyres UK, mytyres.co.uk, Norfolk Prestige Car Parts UK and My Motor World."}}]}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -429,8 +429,7 @@ footer nav{background:transparent !important;position:static !important;box-shad
           <span class="aipt" id="aiPart"></span>
         </div>
         <div class="filter-tabs">
-          <button class="ftab active" data-filter="all" onclick="filterResults('all',this)">All</button>
-          <button class="ftab" data-filter="new" onclick="filterResults('new',this)">New</button>
+          <button class="ftab active" data-filter="new" onclick="filterResults('new',this)">New</button>
           <button class="ftab" data-filter="used" onclick="filterResults('used',this)">Used</button>
           <button class="ftab" data-filter="collect" onclick="filterResults('collect',this)">Collect</button>
         </div>
@@ -501,7 +500,7 @@ footer nav{background:transparent !important;position:static !important;box-shad
     <div class="faq-list">
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">How do I compare car parts prices?<span class="faq-arr">▼</span></button><div class="faq-a">Enter your reg plate, then search for the part you need. We instantly compare prices from 11 approved UK affiliate partners including eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed and Tyres UK — plus used parts from eBay — matching listings first, then by price.</div></div>
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Is CompareMyCarParts.com free?<span class="faq-arr">▼</span></button><div class="faq-a">Yes, completely free. We earn a small referral fee when you click through to buy — at zero extra cost to you.</div></div>
-      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Do you show used parts too?<span class="faq-arr">▼</span></button><div class="faq-a">Yes! We show both new and used parts. Used options come from eBay sellers.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Do you show used parts too?<span class="faq-arr">▼</span></button><div class="faq-a">Yes. New parts show first. Tap the Used button to see second-hand parts from eBay sellers.</div></div>
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">How do I know parts will fit?<span class="faq-arr">▼</span></button><div class="faq-a">We use your reg to identify your car, then compare it with the seller's listing title. We hide listings for other makes, and mark anything we can't match. Always check the part number and the seller's fitment details before you buy.</div></div>
       <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Which suppliers do you compare?<span class="faq-arr">▼</span></button><div class="faq-a">eBay, GSF Car Parts, Amazon, Demon Tweeks, Japspeed UK, 4x4 Predator, The Green Spark Plug Company, Tyres UK, mytyres.co.uk, Norfolk Prestige Car Parts UK and My Motor World.</div></div>
     </div>
@@ -539,7 +538,7 @@ var vehicle = null;
 var NO_CAR={name:'',meta:'',raw:{},make:'',model:'',year:''}; // part number searches work without a reg
 function theCar(){return vehicle||NO_CAR;}
 var allRows = [];
-var currentFilter = 'all';
+var currentFilter='new';
 var currentSort = 'best';
 var typedPart = '';
 var scanTimer = null;
@@ -1504,10 +1503,10 @@ function showResults(v,part,data){
     if(bike)r._fit={level:'check',years:false,text:'Check this fits your exact bike and engine size'};
     else if(odd)r._fit={level:'check',years:false,text:'Title says MK'+odd+'. Most results for your car say MK'+usual+', so this may not fit'};
   });
-  currentFilter='all';
+  currentFilter='new'; // used parts sit behind their own button
   currentSort='best';
   document.querySelectorAll('.ftab').forEach(function(b){b.classList.remove('active');});
-  var allTab=document.querySelector('.ftab[data-filter="all"]');
+  var allTab=document.querySelector('.ftab[data-filter="new"]');
   if(allTab)allTab.classList.add('active');
   renderResults(part,v);
   var me=++infoRun;
@@ -1620,6 +1619,8 @@ function renderResults(part,v){
   var list=document.getElementById('resList');
   var ebayNew=allRows.filter(function(r){return !r.isUsed;});
   var ebayUsed=allRows.filter(function(r){return r.isUsed;});
+  var usedTab=document.querySelector('.ftab[data-filter="used"]');
+  if(usedTab)usedTab.textContent='Used'+(ebayUsed.length?' ('+ebayUsed.length+')':'');
   var liveRows=[];
   var ebayRows;
   if(currentFilter==='used')ebayRows=ebayUsed;
@@ -1664,7 +1665,7 @@ function renderResults(part,v){
       allCards.push({sup:sup,isLive:false,part:part,partTitle:part,url:supUrl,isUsed:false,isBest:false});
     });
   }
-  if(allCards.length===0&&currentFilter!=='collect'){
+  if(allCards.length===0&&currentFilter!=='collect'&&currentFilter!=='used'){
     list.innerHTML='<div style="text-align:center;padding:30px;color:var(--mg);font-size:.85rem;">No results found for this search.</div>';
     return;
   }
@@ -1677,7 +1678,9 @@ function renderResults(part,v){
   if(isTyreSearch(part)){
     if(tyreSizes(part).length)html+='<div class="fitnote">'+(liveRows.length?'<strong>Check your tyre first.</strong> The size, load and speed rating (like 91V) should match what your car needs. Fitting is usually extra.':'We couldn\'t find '+esc(part)+' on eBay. Check the size, or try the shops here.')+'</div>';
   }
-  else if(!liveRows.length&&currentFilter==='collect')html+='<div class="fitnote">We couldn\'t find this part to collect from a shop. Tap <strong>All</strong> to see delivery options.</div>';
+  else if(!liveRows.length&&currentFilter==='collect')html+='<div class="fitnote">We couldn\'t find this part to collect from a shop. Tap <strong>New</strong> to see delivery options.</div>';
+  else if(!liveRows.length&&currentFilter==='used')html+='<div class="fitnote">We couldn\'t find a used one that matches your '+esc(car)+'. Tap <strong>New</strong> to see new parts.</div>';
+  else if(!liveRows.length&&ebayUsed.length)html+='<div class="fitnote">We couldn\'t match a new one to your '+esc(car)+', but we found '+ebayUsed.length+' used. Tap <strong>Used</strong> above, or try the shops below.</div>';
   else if(!liveRows.length)html+='<div class="fitnote">'+(detectSearchType(part)==='partnumber'?'We couldn\'t find that part number on eBay or at GSF. Check the number, or try the shops here.':'We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.')+'</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
   var groups=shopGroups(allCards);
