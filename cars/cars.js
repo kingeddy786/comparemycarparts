@@ -530,6 +530,17 @@ function wrongShape(title,v){
   }
   return named;
 }
+// In a changeover year the reg can't tell us which shape the car is, so say so
+function shapeNote(v,part){
+  var mk=normT(v&&v.make).trim(),year=parseInt(v&&v.year,10),nm=modelNames(v||{})[0];
+  if(mk==='vw')mk='volkswagen';if(mk==='mercedes')mk='mercedes benz';
+  var list=nm&&SHAPES[mk+' '+nm];
+  if(!list||!year||isUniversalPart(part)||isTyreSearch(part)||detectSearchType(part)==='partnumber')return '';
+  var on=list.filter(function(s){return year>=s[3]&&year<=s[4];}).map(function(s){return s[1]?s[1].toUpperCase():s[0]?'Mk'+s[0]:s[2].split(' ')[0].toUpperCase();});
+  if(on.length<2)return '';
+  var last=on.pop();
+  return '<strong>Check which shape you have.</strong> A '+year+' '+esc(String(v.model||'').split(' ').slice(0,nm.split(' ').length).join(' '))+' can be the '+on.join(', ')+' or the '+last+' shape, and many parts are different.';
+}
 // Sellers sometimes tick the wrong year on eBay. The mark straight after the model name ("Fiesta Mk4 Ka Mk1" is a Ka Mk1)
 // is compared with what most other listings for this car say.
 function marksOf(title,v){
@@ -758,6 +769,7 @@ async function go(){
     var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+spellNote(typed,part)+tabs+bar;
     if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
     if(/\bclutch (plate|disc)s?\b/i.test(part)&&isClutchSetSearch(part))h+='<p class="note">'+CLUTCH_NOTE+'</p>';
+    if(!byNumber&&shapeNote(v,part))h+='<p class="note">'+shapeNote(v,part)+'</p>';
     if(isSafetyPart(part))h+='<p class="note"><strong>Safety part.</strong> Check the part number with the seller or a garage before you buy. Cars of the same model can have different brakes or suspension.</p>';
     if(isEnginePart(part))h+='<p class="note"><strong>Check your engine.</strong> These match your year, but not your engine size or fuel. <a href="/?part='+encodeURIComponent(part)+'">Search with your reg</a> to narrow it down.</p>';
     function rowHtml(c){
