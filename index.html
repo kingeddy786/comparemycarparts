@@ -189,6 +189,14 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .c-mini-bdg.new{background:var(--bl);color:#fff;}
 .c-mini-bdg.used{background:var(--or);color:#fff;}
 .c-mini-bdg.free{background:var(--gn);color:var(--gr);}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.chip{display:inline-flex;align-items:center;gap:5px;font-family:'Nunito',sans-serif;font-weight:900;font-size:.72rem;line-height:1;padding:6px 9px;border-radius:7px;white-space:nowrap;}
+.chip.stock{background:#14803C;color:#fff;}.chip.free{background:#FFD100;color:#0A1A3A;}.chip.new{background:#003DA5;color:#fff;}.chip.used{background:#B54A00;color:#fff;}
+.chip.axle{background:#fff;color:#003DA5;box-shadow:inset 0 0 0 2px #003DA5;}
+.chip.daily{background:#DCE8FC;color:#0A2A66;}.chip.live{background:#D3122A;color:#fff;}
+.chip.live i{width:7px;height:7px;border-radius:50%;background:#fff;animation:livedot 1.4s ease-in-out infinite;}
+@keyframes livedot{50%{opacity:.25;}}
+@media(prefers-reduced-motion:reduce){.chip.live i{animation:none;}}
 .best-rib{background:var(--gr);color:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:.42rem;padding:1px 4px;letter-spacing:.3px;display:inline-block;margin-bottom:2px;border-radius:2px;}
 
 @media(max-width:900px){#partIn,#partIn2{font-size:16px !important;}}
@@ -328,7 +336,8 @@ footer nav{background:transparent !important;position:static !important;box-shad
 .best-rib{font-size:.7rem;padding:3px 8px;margin-bottom:5px;}
 .clink{align-items:center;min-height:0;padding:10px 12px;}
 .clink > div:nth-child(2){grid-column:2;align-self:center;}
-.clink > div:nth-child(3),.clink .c-mini-bdg,.clink .c-part-meta{display:none;}
+.clink > div:nth-child(3){display:none;}
+.chips{margin-top:10px;}.chip{font-size:.82rem;padding:7px 10px;}
 .clink > div:nth-child(7){grid-row:1;margin-top:0;}
 .clink .c-buy{background:#fff;color:var(--bl);border:2px solid var(--bl);padding:11px 6px;font-size:.88rem;}
 .sortbar p{padding-bottom:8px;}
@@ -1492,12 +1501,17 @@ function makeRow(opts){
   var isFastDel=delText.toLowerCase().includes('next');
   var isFreeDel=delCostText.toLowerCase()==='free';
   var logoHtml=LOGOS[opts.sup.n]||'<div style="font-family:Arial;font-weight:900;font-size:11px;color:#003DA5;">'+opts.sup.n+'</div>';
+  function chip(cls,text){return '<span class="chip '+cls+'">'+text+'</span>';}
+  // coloured labels, only for listings we have a price for
   var badges='';
-  badges+='<span class="c-mini-bdg '+(opts.isUsed?'used':'new')+'">'+(opts.isUsed?'USED':'NEW')+'</span>';
-  
-  if(isFreeDel)badges+='<span class="c-mini-bdg free">🆓 Free Delivery</span>';
-  if(opts.isGsf)badges+='<span class="c-mini-bdg" style="background:#E6EEFB;color:#0A2A66;">Price updated daily</span>';
-  else if(opts.isLive)badges+='<span class="c-mini-bdg" style="background:var(--ye);color:var(--bl);">⚡ LIVE</span>';
+  if(opts.price){
+    if(opts.isLive&&opts.inStock===true)badges+=chip('stock','✓ In stock');
+    if(opts.delCost!==undefined&&!(parseFloat(opts.delCost)>0))badges+=chip('free','Free delivery');
+    badges+=opts.isUsed?chip('used','Used'):chip('new','New');
+    if(opts.pos)badges+=chip('axle',esc(opts.pos));
+    if(opts.isGsf)badges+=chip('daily','Price updated daily');
+    else if(opts.isLive)badges+=chip('live','<i></i>Live price');
+  }
   var priceHtml;
   if(opts.price){
     // the big price includes delivery, so it matches the buttons at the top
@@ -1517,11 +1531,7 @@ function makeRow(opts){
   if(!opts.isBike&&(opts.isGsf?isSafetyPart(opts.part):opts.isLive&&isBrakePart(opts.part)))html+='<div class="fit check">'+shapeWarn(opts.part)+'</div>';
   if(opts.isLive&&unitNote(opts.partTitle,opts.part))html+='<div class="fit check">⚠ '+unitNote(opts.partTitle,opts.part)+'</div>';
   if(opts.typeNote)html+='<div class="fit check">⚠ '+TYPE_NOTE+'</div>';
-  if(opts.pos)html+='<span class="pos">'+opts.pos+'</span>';
-  html+='<div class="c-part-meta">';
-  if(opts.isLive&&opts.inStock===true)html+='<span class="c-stock-inline">✓ In Stock</span>';
-  html+='</div>';
-  html+='<div style="margin-top:4px;">'+badges+'</div>';
+  if(badges)html+='<div class="chips">'+badges+'</div>';
   html+='</div>';
   html+='<div>'+priceHtml+'</div>';
   html+='<div><div class="c-del'+(isFastDel?' fast':'')+'">🚚 '+delText+'</div><div class="c-del-cost'+(isFreeDel?' free':'')+'">'+delCostText+'</div></div>';
