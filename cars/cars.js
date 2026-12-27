@@ -546,6 +546,7 @@ function gsfNearTop(top,gsf){return Number(top)>0&&Number(gsf)<Number(top)*3;}
 
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
+if(box.dataset.part)part=box.dataset.part; // car and part pages
 function note(t){out.innerHTML='<p class="note">'+t+'</p>';}
 function goTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
 function trackClick(s,p){try{fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(s)+'&part='+encodeURIComponent(p)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true});}catch(x){}}
@@ -608,4 +609,5 @@ out.addEventListener('click',function(e){
   if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}
 });
 window._cars={fitOf:fitOf};
+if(part&&yr.value)go();
 })();

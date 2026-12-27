@@ -31,6 +31,40 @@ C=[
 ('skoda','Skoda','Octavia',2004,2024,[('2004–2013','Mk2'),('2013–2020','Mk3'),('2020 on','Mk4')],[PR,"The vRS has larger brakes than most Octavias.","Many parts are shared with the VW Golf, so a listing that names both can still be right."]),
 ]
 PARTS=['Front Brake Pads','Rear Brake Pads','Front Brake Discs','Oil Filter','Air Filter','Cabin Filter','Spark Plugs','Clutch Kit','Front Shock Absorber','Front Coil Spring','Wheel Bearing','Wiper Blades']
+# One page per car and part: (car page, part, year shown first, page heading, intro, what to check, one question, its answer)
+# Every page needs its own useful text. Don't add one by swapping the car name.
+PP=[
+('ford-fiesta','Front Brake Pads',2015,'Ford Fiesta front brake pads',"Three shapes of Fiesta are sold under the same name, and pads for one often won't fit the next. Choose your year to see today's prices.",
+ ["Look at your old pads before you order: compare the outline, the position of the metal ears and whether there is a wear wire.","Fiesta ST pads are for bigger brakes. Skip them unless your car is an ST.","For a 2008 or 2017 car, check which shape you have first. Those are the changeover years."],
+ "Do I need new discs as well?","Not always. Discs need replacing if they are below the minimum thickness stamped on them, cracked or badly scored. If you do fit new discs, fit new pads with them."),
+('ford-fiesta','Oil Filter',2015,'Ford Fiesta oil filter',"The right oil filter for a Fiesta depends on the engine, not just the year. The 1.0 EcoBoost, the 1.25 and 1.4 petrols and the diesels don't all use the same one.",
+ ["Find your engine first. It's on your V5C logbook as the cylinder capacity: 1242cc is the engine Ford calls the 1.25.","Diesel Fiestas usually take a paper insert, while the petrols usually take a metal screw-on can. A photo rules out the wrong type quickly.","Match the number printed on your old filter to the one in the listing."],
+ "Which oil do I need with it?","Use the exact grade and Ford specification in your handbook. It matters most on the 1.0 EcoBoost, because many versions have a timing belt that runs in the oil."),
+('vauxhall-corsa','Front Brake Pads',2012,'Vauxhall Corsa front brake pads',"The Corsa D and E look alike to a parts search, but the Corsa F from 2019 is a different car underneath. Choose your year to compare pads listed for it.",
+ ["The Corsa F shares its parts with the Peugeot 208. Pads that name the 208 can be right for it, but not for a Corsa D or E.","VXR and other sporty Corsas can have larger brakes. Measure your disc or match the old pad if you have one.","Check whether your old pads have a wear warning tab or wire, and choose a set with the same."],
+ "Should I change both sides?","Yes. Always change front pads on both sides together, so the car brakes evenly. Pads are sold as a set for the whole axle."),
+('vauxhall-corsa','Clutch Kit',2012,'Vauxhall Corsa clutch kit',"Clutch kits for the Corsa vary by engine and gearbox, so two cars of the same year can need different ones. Compare prices here, then match the details before you buy.",
+ ["Have your engine code ready as well as the size. Sellers often list clutches by code, and it's on the engine or available from a dealer.","Compare the plate diameter and the number of splines with the listing if your old clutch is already out.","Check what's in the box. A 3-piece kit normally has the cover, plate and release bearing, and a 2-piece kit leaves the bearing out."],
+ "Is the clutch part the main cost?","Usually not. The gearbox has to come out, so labour is often the bigger part of the bill. Ask the garage whether they will fit a kit you supply before you order one."),
+('ford-focus','Clutch Kit',2014,'Ford Focus clutch kit',"The Focus has come with many engines and several gearboxes, so the clutch needs more checking than most parts. Choose your year to see what's on sale now.",
+ ["Know whether yours is 5-speed or 6-speed. The clutch can differ even with the same engine.","Many diesels and some petrols have a dual mass flywheel. Ask the garage to check it while the gearbox is out, before you order only a clutch.","If the listing mentions a CSC, that's the hydraulic release bearing. Check whether it's included or sold separately."],
+ "What about an automatic Focus?","Most kits here are for manual cars. PowerShift automatics have a different twin-clutch unit that needs specialist tools, so speak to a gearbox specialist."),
+('ford-focus','Front Brake Discs',2014,'Ford Focus front brake discs',"Focus front discs come in more than one diameter, even in the same year. Measure yours, or read the size off the old disc, then compare prices below.",
+ ["Measure straight across the disc in millimetres. The diameter in the listing must match yours exactly.","Check whether the price is for one disc or a pair. Discs should be changed in pairs.","ST and RS models have larger discs than a standard Focus."],
+ "Can I keep my old pads?","It's better not to. Old pads have worn to the shape of the old discs, so fit new pads with new discs."),
+('volkswagen-golf','Front Brake Pads',2015,'VW Golf front brake pads',"Golfs of the same year can leave the factory with different front brakes. The PR code on your car tells you which, and most good listings mention it.",
+ ["Find the PR code sticker in the service book or boot. Front brake codes start with 1L or 1Z, such as 1ZE or 1LJ.","GTI, GTD and R models use bigger pads than most other Golfs.","Check for a wear sensor wire on your old pads. Some Golfs have one and some don't."],
+ "Will pads for an Audi A3 or Skoda Octavia fit?","They can. These cars share many parts, so one pad set is often listed for all three. Go by the PR code and part number, not the badge."),
+('nissan-qashqai','Front Brake Pads',2016,'Nissan Qashqai front brake pads',"The Qashqai changed shape around the end of 2013 and again in 2021. Choose your year to compare pads, and take care with 2013 and 2014 cars.",
+ ["A 2013 or 2014 Qashqai can be the older J10 or the newer J11. Compare the front lights and grille with photos of each before ordering.","Check that the set comes with fitting clips if yours are rusty. Some sets include them and some don't.","These are front pads. Rear pads are a different job on cars with an electric parking brake."],
+ "Do they fit the Qashqai+2?","Don't assume so. The +2 is a longer seven-seater, so choose a listing that names it, or ask the seller to check your reg."),
+('vauxhall-astra','Front Coil Spring',2013,'Vauxhall Astra front coil spring',"A snapped front spring is a common reason for a knock over bumps or an MOT fail. Astra springs vary by engine and suspension, so there are a few things to match.",
+ ["Look for coloured paint marks or a tag on the old spring. They identify its strength.","Heavier engines, such as the diesels, often need a stronger spring than the small petrols.","Sports and lowered suspension uses different springs from standard. Estates and vans can differ too."],
+ "Can I change just the broken one?","Garages normally recommend changing both front springs, so the car sits level. Springs are under heavy tension and can cause serious injury, so leave this job to a garage unless you have the right compressors and know how to use them."),
+('bmw-3-series','Front Brake Pads',2015,'BMW 3 Series front brake pads',"Year alone won't get you the right pads for a 3 Series. You also need the chassis code, such as F30, and to know whether the car has M Sport brakes.",
+ ["Match the chassis code. A 2012 car can be the older E90 family or the newer F30 family.","Look at the calipers. Painted ones, often blue, usually mean M Sport brakes, which take different pads.","Check if a wear sensor is included. Many sets leave it out, and a worn one should be replaced with the pads."],
+ "How can I be certain before I order?","Give the seller your reg or the last seven characters of your VIN and ask them to confirm the pads. A BMW dealer can also look up the part number from the VIN."),
+]
 CSS=""":root{--bl:#003DA6;--ye:#FFD100;--dk:#0A1A3A;--gr:#1B7A3D}*{box-sizing:border-box;margin:0}body{font-family:'Nunito Sans',Arial,sans-serif;color:var(--dk);background:#F4F7FF;line-height:1.55;font-size:17px}
 a{color:var(--bl)}h1,h2,h3,.logo,button,select,.btn{font-family:Nunito,Arial,sans-serif}.top{background:var(--bl);padding:16px 18px}.logo{color:#fff;font-weight:900;font-size:1.3rem;text-decoration:none}.logo span{color:var(--ye)}
 main{max-width:860px;margin:0 auto;padding:20px 16px 48px}.crumb{font-size:.88rem;margin-bottom:14px}h1{font-size:1.75rem;font-weight:900;line-height:1.15;margin-bottom:10px}h2{font-size:1.25rem;font-weight:900;margin:32px 0 10px}p{margin-bottom:12px;max-width:68ch}
@@ -53,7 +87,7 @@ def page(title,desc,path,body,ld):
 <footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer></body></html>
 """
 def crumbs(items): return {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":B+u} for i,(n,u) in enumerate(items)]}
-os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.shopbar{padding'):_x.index('.crow:last-child')].replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;')+".morebtn{border-radius:10px;margin-bottom:10px}.pf{margin-top:16px}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
+os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.shopbar{padding'):_x.index('.crow:last-child')].replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;')+".morebtn{border-radius:10px;margin-bottom:10px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
 names=[(f"{c[1]} {c[2]}",f"/cars/{slug(c)}/") for c in C]
 for c in C:
     name=f"{c[1]} {c[2]}"; path=f"/cars/{slug(c)}/"; auto=len(c)>7
@@ -75,9 +109,29 @@ for c in C:
 <h2>Which {E(name)} have I got?</h2><p>The {E(c[2])} has come in {len(c[5])} shapes in the years covered here: {E(codes)}. Parts for one often won't fit another. Dates are approximate, and cars from a changeover year can be either shape.</p>
 <table><tr><th>Years (approx.)</th><th>Shape</th></tr>{shapes}</table>
 <h2>Before you buy {E(name)} parts</h2><ul>{notes}<li>Always match the part number on your old part, or ask the seller to check your reg before you order.</li></ul>
-<h2>Parts for other cars</h2><ul class="cars">{others}</ul><script src="/cars/cars.js" defer></script>"""
+{'<h2>Popular '+E(name)+' parts</h2><ul class="cars">'+''.join(f'<li><a href="/cars/{q[0]}/{q[1].lower().replace(" ","-")}/">{E(q[1])}</a></li>' for q in PP if q[0]==slug(c))+'</ul>' if any(q[0]==slug(c) for q in PP) else ''}<h2>Parts for other cars</h2><ul class="cars">{others}</ul><script src="/cars/cars.js" defer></script>"""
     os.makedirs('.'+path,exist_ok=True)
     open('.'+path+'index.html','w',encoding='utf8').write(page(f"{name} Parts: Compare Prices by Year",f"Compare live prices on {name} brake pads, discs, filters and more. Choose your year, see parts listed for your car, and check which shape you have.",path,body,crumbs([('Home','/'),('Parts by car','/cars/'),(name,path)])))
+ppurl=lambda q:f"/cars/{q[0]}/{q[1].lower().replace(' ','-')}/"
+for q in PP:
+    key,part,yr0,h,intro,checks,ques,ans=q; c=next(x for x in C if slug(x)==key); name=f"{c[1]} {c[2]}"; path=ppurl(q); low=part.lower()
+    yrs=''.join(f'<option{" selected" if y==yr0 else ""}>{y}</option>' for y in range(c[4],c[3]-1,-1))
+    shapes=''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a,b in c[5])
+    sib=[(x[3],ppurl(x)) for x in PP if x[0]==key and x is not q]; oth=[(x[3],ppurl(x)) for x in PP if x[0]!=key and x[1]==part]
+    links=''.join(f'<li><a href="{u}">{E(n)}</a></li>' for n,u in [(f'All {name} parts',f'/cars/{key}/')]+sib+oth[:4])
+    ld=[crumbs([('Home','/'),('Parts by car','/cars/'),(name,f'/cars/{key}/'),(part,path)])]
+    body=f"""<div class="crumb"><a href="/">Home</a> › <a href="/cars/">Parts by car</a> › <a href="/cars/{key}/">{E(name)}</a> › {E(part)}</div>
+<h1>{E(h)}: compare prices</h1><p>{E(intro)}</p>
+<div class="find" id="find" data-make="{E(c[1])}" data-model="{E(c[2])}" data-part="{E(part)}"><label for="yr">What year is your {E(c[2])}?</label><select id="yr"><option value="">Choose a year</option>{yrs}</select>
+<a class="regl" href="/?part={part.replace(' ','%20')}">Know your reg? Search with it instead</a></div>
+<div id="out" aria-live="polite"></div>
+<h2>Check these before you buy</h2><ul>{''.join(f'<li>{E(x)}</li>' for x in checks)}</ul>
+<h2>{E(ques)}</h2><p>{E(ans)}</p>
+<h2>Which {E(name)} have I got?</h2><table><tr><th>Years (approx.)</th><th>Shape</th></tr>{shapes}</table>
+<h2>More parts</h2><ul class="cars">{links}</ul>
+<form id="pf" class="pf"><label for="pq">Looking for something else for your {E(c[2])}?</label><div><input id="pq" type="text" placeholder="Part name or number" autocomplete="off"/><button type="submit">Search</button></div></form><script src="/cars/cars.js" defer></script>"""
+    os.makedirs('.'+path,exist_ok=True)
+    open('.'+path+'index.html','w',encoding='utf8').write(page(f"{h}: Compare UK Prices",f"Compare live eBay and GSF prices on {low} for the {name}. Choose your year, and see what to check so you order the right ones." if part.endswith('s') else f"Compare live eBay and GSF prices on a {name} {low}. Choose your year, and see what to check so you order the right one.",path,body,ld[0]))
 body='<div class="crumb"><a href="/">Home</a> › Parts by car</div><h1>Compare car parts by car</h1><p>Choose your car, then your year and part, to compare eBay and GSF Car Parts prices. No reg needed.</p><ul class="cars">'+''.join(f'<li><a href="{u}">{E(n)}</a></li>' for n,u in sorted(names))+'</ul><h2>Car not listed?</h2><p><a href="/">Search with your reg</a>. That works for most UK cars.</p>'
 open('cars/index.html','w',encoding='utf8').write(page('Car Parts by Car: Compare UK Prices','Choose your car to compare live prices on brakes, filters, clutches and more. No reg needed.','/cars/',body,crumbs([('Home','/'),('Parts by car','/cars/')])))
 # shared fitment rules are copied from index.html so both searches always agree
@@ -88,6 +142,7 @@ gsf_logo=re.search(r"'GSF Car Parts': '<img alt=\"GSF Car Parts\" src=\"(data:im
 js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('// === TYRES ===','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
+if(box.dataset.part)part=box.dataset.part; // car and part pages
 function note(t){out.innerHTML='<p class="note">'+t+'</p>';}
 function goTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
 function trackClick(s,p){try{fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(s)+'&part='+encodeURIComponent(p)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true});}catch(x){}}
@@ -150,14 +205,15 @@ out.addEventListener('click',function(e){
   if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}
 });
 window._cars={fitOf:fitOf};
+if(part&&yr.value)go();
 })();
 """
 open('cars/cars.js','w',encoding='utf8').write(js)
 # Put a fingerprint on the script address so browsers fetch the new copy after every change
 import hashlib,glob
 ver=hashlib.sha256(js.encode()).hexdigest()[:10]
-for f in glob.glob('cars/*/index.html'):
+for f in glob.glob('cars/*/index.html')+glob.glob('cars/*/*/index.html'):
     h=open(f,encoding='utf8').read(); open(f,'w',encoding='utf8').write(h.replace('src="/cars/cars.js"',f'src="/cars/cars.js?v={ver}"'))
-urls=[('/','daily','1.0'),('/cars/','weekly','0.8')]+[(u,'weekly','0.7') for _,u in names]+[('/contact.html','monthly','0.4'),('/privacy.html','yearly','0.2'),('/terms.html','yearly','0.2')]
+urls=[('/','daily','1.0'),('/cars/','weekly','0.8')]+[(u,'weekly','0.7') for _,u in names]+[(ppurl(q),'weekly','0.7') for q in PP]+[('/contact.html','monthly','0.4'),('/privacy.html','yearly','0.2'),('/terms.html','yearly','0.2')]
 open('sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{B}{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n' for u,f,p in urls)+'</urlset>\n')
-print(len(C),'car pages')
+print(len(C),'car pages,',len(PP),'part pages')
