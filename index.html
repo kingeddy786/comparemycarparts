@@ -1133,6 +1133,9 @@ function isRelevantResult(title, partName){
   if(isTyreSearch(partName))return isRealTyre(title,partName);
   if(isOilPart(partName))return oilGrades(title).indexOf(oilGrades(partName)[0])!==-1&&!/motor ?cycle|motor ?bike|\bmoto\b|\b[24]t\b|\b(2|4|two|four)[ -]?stroke|scooter|marine|outboard|mower|garden|tractor|gear ?(box)? ?oil|transmission|fork oil|\bused\b|empty|sticker/i.test(title||'');
   var t = ' ' + (title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
+  // splash guards, backing plates and disc screws are not brake discs
+  var NOT_DISC=/\bsp?l?ash\b|\bpanels?\b|shield|\bguards?\b|back(ing)? ?plate|dust (cover|plate|cap)|\b(screws?|bolts?)\b|\bdisc lock/i;
+  if(/\bbrake discs?\b/i.test(partName)&&NOT_DISC.test(title||'')&&!NOT_DISC.test(partName))return false;
   var core = coreNouns(partName);
   if(core.length===0) return true;
   for(var i=0;i<core.length;i++){
