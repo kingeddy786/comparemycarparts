@@ -622,7 +622,7 @@ var ALL_SUPS = [
   {n:'4x4 Predator', feedOnly:true, type:'feed'},
   // SEARCH-LINK affiliate partners (Awin/Amazon)
   {n:'Amazon', type:'marketplace', url:function(p,v){return 'https://www.amazon.co.uk/s?k='+encodeURIComponent(p+' '+v)+'&tag='+AFF.amazon;}},
-  {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p);}},
+  {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=6538&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p));}},
   {n:'Norfolk Prestige Car Parts UK', type:'retailer', prestige:true, url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=63604&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.norfolkprestigecarparts.co.uk/search?q='+encodeURIComponent(p));}},
   {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.co.uk/search?q='+encodeURIComponent(p));}},
   {n:'mytyres.co.uk', type:'specialty', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=4118&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mytyres.co.uk/cgi-bin/rshop.pl?fns=search&w='+encodeURIComponent(p));}}
