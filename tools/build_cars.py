@@ -140,7 +140,8 @@ def cut(a,b): i=s.index(a); return s[i:s.index(b,i)]
 import re
 gsf_logo=re.search(r"'GSF Car Parts': '<img alt=\"GSF Car Parts\" src=\"(data:image/png;base64,[A-Za-z0-9+/=]+)\"/>'",s).group(1)
 js="// Built by tools/build_cars.py. Fitment rules come from index.html: edit them there, then rebuild.\n(function(){\nvar WORKER_URL='https://cmcp-ebay.idris-b19.workers.dev';\nvar FEEDS_URL='https://cmcp-feeds.idris-b19.workers.dev';\nvar GSF_LOGO='"+gsf_logo+"';\n"+cut('// === TYRES ===','async function fetchResults')+cut('var WRONG_NOUNS','function showResults(v,part,data){')+cut('var AFF =','var vehicle')+cut('var LOGOS = {','var SUP_INFO')+cut('var ALL_SUPS','];')+'];\n'+cut('var PRESTIGE_MAKES','function gsfNearTop(').split('// One result from each shop first')[0]+cut('function shopGroups(','// The reg lookup puts')+r"""
-var sortMode='best',redraw=null,typed='';
+var sortMode='best',side='',redraw=null,typed='';
+window.setSide=function(k){side=k;if(redraw)redraw();var on=document.querySelector('.sideb.on');if(on)on.focus({preventScroll:true});};
 window.setSort=function(m){sortMode=m;if(redraw)redraw();var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});};
 var box=document.getElementById('find'),yr=document.getElementById('yr'),out=document.getElementById('out'),btns=[].slice.call(box.querySelectorAll('.parts button')),pf=document.getElementById('pf'),pq=document.getElementById('pq'),part='',run=0;
 var make=box.dataset.make,model=box.dataset.model;
@@ -157,7 +158,7 @@ async function go(){
     note('<strong>Tyres go by size, not by car.</strong> The size is on the side of your tyre, like 205/55 R16. <a href="/?part='+encodeURIComponent(size?part:'Tyres')+'">Search tyres by size</a>.');return;
   }
   if(!byNumber&&!yr.value){note('Choose your year first, so we can check the fit.');yr.focus();return;}
-  sortMode='best';redraw=null;
+  sortMode='best';side='';redraw=null;
   var me=++run,v={make:make,model:model,year:yr.value,raw:{}},name=(v.year+' '+make+' '+model).trim();
   if(byNumber)v={make:'',model:'',year:'',raw:{}};
   note(byNumber?'Looking up part number '+esc(part)+'…':'Checking live prices for your '+esc(name)+'…');
@@ -178,7 +179,8 @@ async function go(){
     }
     redraw=function(){
     var cards=rows.map(function(x){return {fit:'match',fitYears:!!(x.isGsf?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,info:x.info,row:x};});
-    var tabs=sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
+    var sides=sideBar(cards.map(function(c){return c.partTitle;}),side,part);if(sides&&side)cards=cards.filter(function(c){return onSide(c.partTitle,side);});
+    var tabs=sides+(sides&&side&&!cards.length?'<p class="note">We couldn\'t find a '+side.toLowerCase()+' side mirror. Tap All, or try the shops.</p>':'')+sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
     if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
     ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty')return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
     var groups=shopGroups(cards),bar=shopBar(groups);

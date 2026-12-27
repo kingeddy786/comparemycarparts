@@ -143,6 +143,9 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .popcars a:hover{background:#E6F0FF;}.popcars a.all:hover{background:var(--yd);}
 .popcars a:focus-visible{outline:3px solid var(--ye);outline-offset:2px;}
 .sortbar{padding:12px 10px 0;}
+.sidebar{padding:10px 10px 0}.sidebar p{font-weight:800;font-size:.8rem;margin:0 0 6px}.sidebar p.sden{font-weight:600;font-size:.72rem;color:var(--mg);margin:6px 0 0}
+.sidebar div{display:flex;gap:8px}.sideb{flex:1;min-width:0;min-height:48px;background:#fff;border:2px solid #C9D4EC;border-radius:10px;padding:6px 4px;font-family:inherit;font-weight:800;font-size:.85rem;color:#0A1A3A;cursor:pointer}
+.sideb small{display:block;font-weight:700;font-size:.68rem;opacity:.8}.sideb.on{background:#003DA5;border-color:#003DA5;color:#fff}
 .sortb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;}
 .sortt{min-height:58px;padding:8px;background:#fff;border:2px solid #CFDCF5;border-radius:10px;font-family:'Nunito',sans-serif;color:var(--dk);cursor:pointer;}
 .sortt span{display:block;font-weight:800;font-size:.84rem;}
@@ -538,7 +541,7 @@ var vehicle = null;
 var NO_CAR={name:'',meta:'',raw:{},make:'',model:'',year:''}; // part number searches work without a reg
 function theCar(){return vehicle||NO_CAR;}
 var allRows = [];
-var currentFilter='new';
+var currentFilter='new',currentSide='';
 var currentSort = 'best';
 var typedPart = '';
 var scanTimer = null;
@@ -995,7 +998,7 @@ function isSingleShock(title,part){
 var COLLECT_NOTE='Free Click & Collect from GSF stores. Check your store has it before you go';
 function canCollect(r){return !!r.isGsf&&!!r.inStock;}
 function gsfDelivery(price){return Number(price)>25?'Free delivery over £25':'Delivery extra under £25';}
-function unitText(title,part){return isSingleDisc(title,part)?'for 1 disc':isSingleShock(title,part)?'for 1 side':'';}
+function unitText(title,part){var m=isMirrorSearch(part)?mirrorSide(title):'';return isSingleDisc(title,part)?'for 1 disc':isSingleShock(title,part)?'for 1 side':m==='Left'?'left side':m==='Right'?'right side':'';}
 function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:'';}
 // Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
@@ -1223,6 +1226,20 @@ function isMirrorBit(title){
   if(/\bglass\b/i.test(t)&&!/\b(with|inc|incl|including)\b.{0,12}glass|complete/i.test(t))return true;
   if(/electric|heated|power ?fold|folding|\bmanual\b|complete|\bfull\b|\bwhole\b/i.test(t))return false;
   return MIRROR_BIT.test(t);
+}
+// Mirrors are sold by side. UK cars: left is the passenger side, right is the driver's side.
+function mirrorSide(title){
+  var t=String(title||'').replace(/\b(left|right)[ -]hand[ -]drive\b|\b[lr]hd\b/gi,' ');
+  var l=/\bleft\b|\blhs?\b|\bn\/s\b|\bnsf?\b|\bpassenger'?s?\b|\bnear ?-?side\b/i.test(t),r=/\bright\b|\brhs?\b|\bo\/s\b|\bosf?\b|\bdriver'?s?\b|\boff ?-?side\b/i.test(t);
+  if((l&&r)||/\bpair\b|\bl ?[&+\/] ?r\b|\bboth sides\b/i.test(t))return 'Both';
+  return l?'Left':r?'Right':'';
+}
+function onSide(title,side){var m=mirrorSide(title);return !side||m===side||m==='Both';}
+function sideBar(titles,side,part){
+  if(!isMirrorSearch(part)||!titles.length)return '';
+  function b(k,name,sub){var n=titles.filter(function(t){return onSide(t,k);}).length;return '<button type="button" class="sideb'+(k===side?' on':'')+'" aria-pressed="'+(k===side)+'" onclick="setSide(\''+k+'\')">'+name+' ('+n+')'+(sub?'<small>'+sub+'</small>':'')+'</button>';}
+  var un=side?titles.filter(function(t){return !mirrorSide(t);}).length:0;
+  return '<div class="sidebar"><p>Which side do you need?</p><div role="group" aria-label="Mirror side">'+b('Left','Left','Passenger side')+b('Right','Right','Driver\'s side')+b('','All','Either side')+'</div>'+(un?'<p class="sden">'+un+' more '+(un===1?'doesn\'t':'don\'t')+' say which side. Tap All to see '+(un===1?'it':'them')+'.</p>':'')+'</div>';
 }
 function isRelevantResult(title, partName){
   if(isTyreSearch(partName))return isRealTyre(title,partName);
@@ -1502,6 +1519,8 @@ function showResults(v,part,data){
       if(usedWrongYear(r.title,v))r._fit={level:'wrong'};
       else if(!titleNamesModel(r.title||'',v))r._fit={level:'check',years:false,text:'Used part from another model. Check the part number before you buy'};
     }
+    // a used mirror off another model is no use, whatever eBay's fit list says
+    if(r.isUsed&&isMirrorSearch(part)&&v&&v.model&&!titleNamesModel(r.title||'',v))r._fit={level:'wrong'};
     if(r._fit.level==='wrong'){hiddenCount++;return false;}
     // partner shop parts that don't name this car (carburettor kits, motorbike filters) are not worth showing
     if(r.isFeed&&!r.isGsf&&r._fit.level==='check'&&!isUniversalPart(part)&&!isOilPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
@@ -1516,6 +1535,7 @@ function showResults(v,part,data){
     if(bike)r._fit={level:'check',years:false,text:'Check this fits your exact bike and engine size'};
     else if(odd)r._fit={level:'check',years:false,text:'Title says MK'+odd+'. Most results for your car say MK'+usual+', so this may not fit'};
   });
+  currentSide='';
   currentFilter='new'; // used parts sit behind their own button
   currentSort='best';
   document.querySelectorAll('.ftab').forEach(function(b){b.classList.remove('active');});
@@ -1545,6 +1565,7 @@ function makeRow(opts){
     if((opts.delCost!==undefined&&!(parseFloat(opts.delCost)>0))||(opts.isGsf&&Number(opts.price)>25))badges+=chip('free','Free delivery');
     badges+=opts.isUsed?chip('used','Used'):chip('new','New');
     if(opts.pos)badges+=chip('axle',esc(opts.pos));
+    if(opts.isLive&&isMirrorSearch(opts.part)&&mirrorSide(opts.partTitle))badges+=chip('axle',{Left:'Left side',Right:'Right side',Both:'Left and right'}[mirrorSide(opts.partTitle)]);
     if(opts.isGsf)badges+=chip('daily','Price updated daily');
     else if(opts.isLive)badges+=chip('live','<i></i>Live price');
   }
@@ -1640,6 +1661,8 @@ function renderResults(part,v){
   else if(currentFilter==='new')ebayRows=ebayNew;
   else if(currentFilter==='collect')ebayRows=allRows.filter(canCollect);
   else ebayRows=ebayNew.concat(ebayUsed);
+  var sides=sideBar(ebayRows.map(function(r){return r.title;}),currentSide,part),anySide=ebayRows.length;
+  if(sides&&currentSide)ebayRows=ebayRows.filter(function(r){return onSide(r.title,currentSide);});
   ebayRows.forEach(function(r){
     liveRows.push({sup:{n:r.supplier||'eBay'},isLive:true,part:part,partTitle:r.title,price:r.price,delCost:r.deliveryCost,seller:r.seller,url:r.url,isUsed:r.isUsed,isFeed:r.isFeed,isGsf:r.isGsf,kitPart:r.kitPart,kitMore:r.kitMore,gsfRank:r.gsfRank,typeNote:r.gsfTypes>1,inStock:r.inStock,info:r.info,img:/^https:\/\//.test(r.image||'')?r.image:'',fit:r._fit&&r._fit.level,fitText:r._fit&&r._fit.text,fitYears:!!(r._fit&&r._fit.years),pos:partEnd(r.title),totalPrice:parseFloat(r.totalPrice||r.price)});
   });
@@ -1691,13 +1714,14 @@ function renderResults(part,v){
   if(isTyreSearch(part)){
     if(tyreSizes(part).length)html+='<div class="fitnote">'+(liveRows.length?'<strong>Check your tyre first.</strong> The size, load and speed rating (like 91V) should match what your car needs. Fitting is usually extra.':'We couldn\'t find '+esc(part)+' on eBay. Check the size, or try the shops here.')+'</div>';
   }
+  else if(!liveRows.length&&anySide&&currentSide)html+='<div class="fitnote">We couldn\'t find a '+currentSide.toLowerCase()+' side mirror here. Tap <strong>'+(currentFilter==='used'?'New':'Used')+'</strong> above, or try the shops.</div>';
   else if(!liveRows.length&&currentFilter==='collect')html+='<div class="fitnote">We couldn\'t find this part to collect from a shop. Tap <strong>New</strong> to see delivery options.</div>';
   else if(!liveRows.length&&currentFilter==='used')html+='<div class="fitnote">We couldn\'t find a used one that matches your '+esc(car)+'. Tap <strong>New</strong> to see new parts.</div>';
   else if(!liveRows.length&&ebayUsed.length)html+='<div class="fitnote">We couldn\'t match a new one to your '+esc(car)+', but we found '+ebayUsed.length+' used. Tap <strong>Used</strong> above, or try the shops below.</div>';
   else if(!liveRows.length)html+='<div class="fitnote">'+(detectSearchType(part)==='partnumber'?'We couldn\'t find that part number on eBay or at GSF. Check the number, or try the shops here.':'We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.')+'</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
   var groups=shopGroups(allCards);
-  html=(isTyreSearch(part)&&!tyreSizes(part).length?tyreBox(part):'')+spellNote(typedPart,part)+tabs+shopBar(groups)+html;
+  html=(isTyreSearch(part)&&!tyreSizes(part).length?tyreBox(part):'')+spellNote(typedPart,part)+sides+tabs+shopBar(groups)+html;
   groups.forEach(function(g,i){
     html+='<div id="shop'+i+'">'+g.first.map(makeRow).join('');
     if(g.more.length){
@@ -1712,6 +1736,11 @@ function setSort(m){
   currentSort=m;
   renderResults(document.getElementById('partIn').value.trim(),theCar());
   var on=document.querySelector('.sortt.on');if(on)on.focus({preventScroll:true});
+}
+function setSide(k){
+  currentSide=k;
+  renderResults(document.getElementById('partIn').value.trim(),theCar());
+  var on=document.querySelector('.sideb.on');if(on)on.focus({preventScroll:true});
 }
 function filterResults(type,btn){
   currentFilter=type;
