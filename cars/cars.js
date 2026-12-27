@@ -155,7 +155,7 @@ function isSingleShock(title,part){
 var COLLECT_NOTE='Free Click & Collect from GSF stores. Check your store has it before you go';
 function canCollect(r){return !!r.isGsf&&!!r.inStock;}
 function gsfDelivery(price){return Number(price)>25?'Free delivery over £25':'Delivery extra under £25';}
-function unitText(title,part){var m=isMirrorSearch(part)?mirrorSide(title):'';return isSingleDisc(title,part)?'for 1 disc':isSingleShock(title,part)?'for 1 side':m==='Left'?'left side':m==='Right'?'right side':'';}
+function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
 function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:'';}
 // Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
@@ -348,19 +348,21 @@ function isMirrorBit(title){
   if(/electric|heated|power ?fold|folding|\bmanual\b|complete|\bfull\b|\bwhole\b/i.test(t))return false;
   return MIRROR_BIT.test(t);
 }
-// Mirrors are sold by side. UK cars: left is the passenger side, right is the driver's side.
+// Mirrors and shock absorbers are sold by side. UK cars: left is the passenger side, right is the driver's side.
+function isShockSearch(p){return /\bshocks?\b|\bstruts?\b/i.test(p)&&!/mount|bearing|boot|cover|bump|spring|bush|brace|bolt|top/i.test(p);}
+function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p);}
 function mirrorSide(title){
   var t=String(title||'').replace(/\b(left|right)[ -]hand[ -]drive\b|\b[lr]hd\b/gi,' ');
-  var l=/\bleft\b|\blhs?\b|\bn\/s\b|\bnsf?\b|\bpassenger'?s?\b|\bnear ?-?side\b/i.test(t),r=/\bright\b|\brhs?\b|\bo\/s\b|\bosf?\b|\bdriver'?s?\b|\boff ?-?side\b/i.test(t);
-  if((l&&r)||/\bpair\b|\bl ?[&+\/] ?r\b|\bboth sides\b/i.test(t))return 'Both';
+  var l=/\bleft\b|\blhs?\b|\bn\/s\b|\bnsf?\b|\bpassenger'?s?\b|\bnear ?-?side\b|\b(front|rear) l\b/i.test(t),r=/\bright\b|\brhs?\b|\bo\/s\b|\bosf?\b|\bdriver'?s?\b|\boff ?-?side\b|\b(front|rear) r\b/i.test(t);
+  if((l&&r)||/\bpairs?\b|\b(2|two) ?(x|pcs?)\b|\bx ?2\b|\bshock absorbers\b.{0,12}\bset\b|\bl ?[&+\/] ?r\b|\bboth sides\b/i.test(t))return 'Both';
   return l?'Left':r?'Right':'';
 }
 function onSide(title,side){var m=mirrorSide(title);return !side||m===side||m==='Both';}
 function sideBar(titles,side,part){
-  if(!isMirrorSearch(part)||!titles.length)return '';
+  if(!isSideSearch(part)||!titles.length)return '';
   function b(k,name,sub){var n=titles.filter(function(t){return onSide(t,k);}).length;return '<button type="button" class="sideb'+(k===side?' on':'')+'" aria-pressed="'+(k===side)+'" onclick="setSide(\''+k+'\')">'+name+' ('+n+')'+(sub?'<small>'+sub+'</small>':'')+'</button>';}
   var un=side?titles.filter(function(t){return !mirrorSide(t);}).length:0;
-  return '<div class="sidebar"><p>Which side do you need?</p><div role="group" aria-label="Mirror side">'+b('Left','Left','Passenger side')+b('Right','Right','Driver\'s side')+b('','All','Either side')+'</div>'+(un?'<p class="sden">'+un+' more '+(un===1?'doesn\'t':'don\'t')+' say which side. Tap All to see '+(un===1?'it':'them')+'.</p>':'')+'</div>';
+  return '<div class="sidebar"><p>Which side do you need?</p><div role="group" aria-label="Side of the car">'+b('Left','Left','Passenger side')+b('Right','Right','Driver\'s side')+b('','All','Either side')+'</div>'+(un?'<p class="sden">'+un+' more '+(un===1?'doesn\'t':'don\'t')+' say which side. Tap All to see '+(un===1?'it':'them')+'.</p>':'')+'</div>';
 }
 function isRelevantResult(title, partName){
   if(isTyreSearch(partName))return isRealTyre(title,partName);
@@ -747,7 +749,7 @@ async function go(){
     redraw=function(){
     var cards=rows.map(function(x){return {fit:'match',fitYears:!!(x.isGsf?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,info:x.info,row:x};});
     var sides=sideBar(cards.map(function(c){return c.partTitle;}),side,part);if(sides&&side)cards=cards.filter(function(c){return onSide(c.partTitle,side);});
-    var tabs=sides+(sides&&side&&!cards.length?'<p class="note">We couldn\'t find a '+side.toLowerCase()+' side mirror. Tap All, or try the shops.</p>':'')+sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
+    var tabs=sides+(sides&&side&&!cards.length?'<p class="note">We couldn\'t find one for the '+side.toLowerCase()+' side. Tap All, or try the shops.</p>':'')+sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
     if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
     ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty')return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
     var groups=shopGroups(cards),bar=shopBar(groups);
