@@ -1338,7 +1338,11 @@ var ASK={'front coil spring':'Front Suspension Coil Spring','exhaust mount':'Exh
 function isArmSearch(p){return /\b(wishbones?|(control|suspension) arms?)$/i.test(String(p||'').trim())&&!/trailing/i.test(p);}
 function askFor(part){
   if(isArmSearch(part))return String(part).trim().replace(/\b(wishbones?|(track )?control arms?|suspension arms?)$/i,'Control Arm Wishbone').replace(/(control arm) (control arm)/i,'$1');
-  return ASK[String(part).toLowerCase()]||part;
+  // eBay needs these spelled out, or it looks in the wrong section
+  var q=String(part).trim();
+  if(/\bwishbone bush(es)?$/i.test(q))return q.replace(/wishbone bush(es)?$/i,'Control Arm Bush');
+  if(/^expansion (tank|bottle)$/i.test(q))return 'Coolant Expansion Tank';
+  return ASK[q.toLowerCase()]||part;
 }
 // Fluids and bulbs go by type, not by car, so they are searched without the car
 function skipCar(part){return isListedPart(part)&&isUniversalPart(part)&&!isOilPart(part);}
@@ -1414,6 +1418,13 @@ function isRelevantResult(title, partName){
   }
   if(isOilPart(partName))return oilGrades(title).indexOf(oilGrades(partName)[0])!==-1&&!/motor ?cycle|motor ?bike|\bmoto\b|\b[24]t\b|\b(2|4|two|four)[ -]?stroke|scooter|marine|outboard|mower|garden|tractor|gear ?(box)? ?oil|transmission|fork oil|\bused\b|empty|sticker/i.test(title||'');
   var plain=isListedPart(partName)||isArmSearch(partName);
+  // "Header Tank & Cap" is a whole tank that comes with a cap. "Tank Cap" is only the cap
+  if(/expansion (tank|bottle)$/i.test(partName))title=String(title||'').replace(/ ?(&|\+|\b(and|with|inc(l|luding)?|w)\b\.?\/?) ?(a |new |level )?(caps?|lid|sensor)\b/gi,' ');
+  if(/\bbush(es)?$/i.test(partName)){
+    // "Control Arm Bush ... Mounting" is still a bush; a rear trailing arm bush is a different part
+    if(/\bbush(es)?\b/i.test(title||''))title=String(title).replace(/\bmount(ing)?s?\b/gi,' ');
+    if(/wishbone|control arm/i.test(partName)&&/\btrailing\b/i.test(title||'')&&!/\b(control|wishbone)\b/i.test(title||''))return false;
+  }
   if(plain&&isBit(title||'',partName))return false;
   var t = ' ' + (plain?sameWords(title):title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
   // splash guards, backing plates and disc screws are not brake discs
