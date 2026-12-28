@@ -1099,6 +1099,8 @@ function orderRows(rows,mode,part,v){
     // never put a brake or suspension part we doubt above one we don't, however cheap
     if(safe&&isDoubtful(a.fitText)!==isDoubtful(b.fitText))return isDoubtful(a.fitText)?1:-1;
     if(armRank(a.partTitle,part)!==armRank(b.partTitle,part))return armRank(a.partTitle,part)-armRank(b.partTitle,part);
+    // a listing we warn about can be the cheapest, never the best match
+    if(mode!=='cheap'&&!!a.cheapWarn!==!!b.cheapWarn)return a.cheapWarn?1:-1;
     if(mode==='top'&&isTop(a)!==isTop(b))return isTop(a)?-1:1;
     if(mode==='top'&&isTop(a)&&a.info.sold!==b.info.sold)return b.info.sold-a.info.sold;
     return (mode!=='cheap'?score(a)-score(b):0)||rowCost(a,part)-rowCost(b,part);
