@@ -163,12 +163,13 @@ function collectNote(r){return isMmw(r)?'Free Click &amp; Collect from selected 
 function gsfDelivery(price){return Number(price)>25?'Free delivery over £25':'Delivery extra under £25';}
 function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
 // A clutch with a flywheel in the box costs far more than a clutch alone, so say so
+var ARM_NOTE='Title doesn\'t make clear if this is a front or rear arm. Check before you buy';
 var FLY_NOTE='Includes a flywheel, so it costs more than a clutch on its own';
 function hasFlywheel(title,part){
   var t=String(title||'');
   return /\bclutch (kit|plate|disc)/i.test(part)&&!/flywheel/i.test(part)&&!/\b(without|no|not|excl\w*|less) (\w+ ){0,3}fly ?wheel|fly ?wheel (not|bolts?|conversion only)/i.test(t)&&/(\b(with|inc\w*|and|plus)\b|&|\+) ?(\w+ ){0,3}(fly ?wheel|dmf\b)|\bfly ?wheel\b.{0,12}\b(clutch|kit|inc\w*)/i.test(t);
 }
-function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:hasFlywheel(title,part)?FLY_NOTE:'';}
+function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:hasFlywheel(title,part)?FLY_NOTE:isArmSearch(part)&&!partEnd(title)?ARM_NOTE:'';}
 // Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
 function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
@@ -213,7 +214,8 @@ function keepOpen(draw){
 function orderRows(rows,mode,part,v){
   var safe=isSafetyPart(part);
   // "wishbone" on its own nearly always means the front one
-  function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1)+(isArmSearch(part)&&!partEnd(part)&&partEnd(r.partTitle)==='Rear'?3:0);}
+  function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1)+armRank(r.partTitle,part);}
+  function armRank(t,p){if(!isArmSearch(p))return 0;var e=partEnd(t);return e===(partEnd(p)||'Front')?0:e?6:3;}
   var out=rows.slice().sort(function(a,b){
     if(a.fit!==b.fit)return a.fit==='match'?-1:1;
     if(!!a.isUsed!==!!b.isUsed&&(mode!=='cheap'||safe))return a.isUsed?1:-1;
