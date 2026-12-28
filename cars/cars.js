@@ -688,6 +688,13 @@ function isLandRover(v){return /^(land|range) ?rover$/.test(normT(v&&v.make).tri
 function roverOf(v){return isLandRover(v)?roverModels(String(v.model||'')).sort(function(a,b){return b.length-a.length;})[0]||'':'';}
 function wrongRover(title,v){var mine=roverOf(v),named=mine?roverModels(title):[];return named.length>0&&named.indexOf(mine)===-1;}
 // The model for labels: "Discovery Sport" and "3 Series", not just "Discovery" and "3"
+// The reg lookup can say just "C" for a C-Class or "3" for a 3 Series. Sellers and eBay use the full name
+function fullModel(make,model){
+  var m=String(model||'').trim();
+  if(/^mercedes/i.test(make||''))return m.replace(/^([abcegmrsvx])(?:[ -]?class)?(?= (?!\d)|$)/i,function(a,l){return l.toUpperCase()+' Class';});
+  if(/^bmw$/i.test(make||''))return m.replace(/^([1-8])(?: series)?(?= (?!\d)|$)/i,'$1 Series');
+  return m;
+}
 function shortModel(v){
   var w=String((v&&v.model)||'').split(' ');
   return roverOf(v)||(w[1]&&(/^(range|grand|santa|land|model|new)$/i.test(w[0])||/^(series|class)$/i.test(w[1]))?w[0]+' '+w[1]:w[0]);
