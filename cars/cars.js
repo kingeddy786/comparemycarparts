@@ -590,6 +590,7 @@ function isRelevantResult(title, partName){
   // sellers call a mirror cover a "cover cap", "casing" or "housing"
   if(/mirror cover$/i.test(partName)&&/\bcovers?\b/i.test(title||''))title=String(title).replace(/\b(caps?|cases?|casings?|housings?)\b/gi,' ');
   if(/^clutch release bearing$/i.test(partName)&&/\bclutch (kit|set)\b|\b[23] ?(pc|piece)\b/i.test(title||''))return false;
+  if(/^egr valve$/i.test(partName)&&/\bcool(er|ing)\b|\b(vacuum|solenoid)\b|\bgaskets?\b(?! (set|kit))/i.test(String(title||'').replace(/\b(with|without|w\/o?|inc(l|luding)?|no|plus|and)\b.*$|[&+].*$/i,'')))return false;
   if(/^heater blower motor$/i.test(partName)&&/\blhd\b|resist/i.test(title||''))return false;
   if(/\bbush(es)?$/i.test(partName)){
     // "Control Arm Bush ... Mounting" is still a bush; a rear trailing arm bush is a different part
@@ -718,7 +719,8 @@ function modelNames(v){
   return out;
 }
 function titleYears(title){
-  var out=[],m,now=new Date().getFullYear()+1,t=String(title||'').replace(/\b((?:19|20)\d\d)\/\d\d ?(-|–|to) ?((?:19|20)\d\d)\b/g,'$1-$3'); // "2012/13-2020"
+  var out=[],m,now=new Date().getFullYear()+1,t=String(title||'').replace(/\b((?:19|20)\d\d)\/\d\d ?(-|–|to) ?((?:19|20)\d\d)\b/g,'$1-$3') // "2012/13-2020"
+    .replace(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? ((?:19|20)\d\d)\b/gi,'$1'); // "January 2009 to December 2013"
   function full(y){y=parseInt(y,10);return y<100?(y>50?1900+y:2000+y):y;}
   // parts makers write month.year: "06.01-12.19" or "10.17-"
   var my=/(?:^|[^\d.\/])(?:0[1-9]|1[0-2])[.\/](\d\d) ?(?:-|–|>) ?(?:(?:0[1-9]|1[0-2])[.\/](\d\d)(?![\d.\/])|(?=\s|$|[a-z)]))/gi;
