@@ -956,7 +956,7 @@ async function go(){
     if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
     ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty'||cards.some(function(c){return c.isLive&&c.sup.n===q.n;}))return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
     var groups=shopGroups(cards),bar=shopBar(groups);
-    if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
+    if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF, My Motor World or Demon Tweeks. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
     var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+spellNote(typed,part)+tabs+bar;
     if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';

@@ -1906,7 +1906,7 @@ function renderResults(part,v){
   else if(!liveRows.length&&currentFilter==='collect')html+='<div class="fitnote">We couldn\'t find this part to collect from a shop. Tap <strong>New</strong> to see delivery options.</div>';
   else if(!liveRows.length&&currentFilter==='used')html+='<div class="fitnote">We couldn\'t find a used one that matches your '+esc(car)+'. Tap <strong>New</strong> to see new parts.</div>';
   else if(!liveRows.length&&ebayUsed.length)html+='<div class="fitnote">We couldn\'t match a new one to your '+esc(car)+', but we found '+ebayUsed.length+' used. Tap <strong>Used</strong> above, or try the shops below.</div>';
-  else if(!liveRows.length)html+='<div class="fitnote">'+(detectSearchType(part)==='partnumber'?'We couldn\'t find that part number on eBay or at GSF. Check the number, or try the shops here.':'We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.')+'</div>';
+  else if(!liveRows.length)html+='<div class="fitnote">'+(detectSearchType(part)==='partnumber'?'We couldn\'t find that part number on eBay or at GSF, My Motor World or Demon Tweeks. Check the number, or try the shops here.':'We couldn\'t match a live listing to your '+esc(car)+'. Try the shops below, and enter your reg there.')+'</div>';
   else if(hiddenCount)html+='<div class="fitnote">We hid '+hiddenCount+' listing'+(hiddenCount===1?'':'s')+' that we couldn\'t match to your '+esc(car)+'.</div>';
   var groups=shopGroups(allCards);
   html=(isTyreSearch(part)&&!tyreSizes(part).length?tyreBox(part):'')+spellNote(typedPart,part)+sides+tabs+shopBar(groups)+html;

@@ -100,7 +100,7 @@ for c in C:
     codes=', '.join(b for _,b in c[5][:-1])+' and '+c[5][-1][1]
     body=f"""<div class="crumb"><a href="/">Home</a> › <a href="/cars/">Parts by car</a> › {E(name)}</div>
 <h1>{E(name)} parts: compare prices</h1>
-<p>Pick your year and the part you need to compare eBay and GSF Car Parts prices for parts listed as fitting your {E(name)}, and check Amazon and more shops from the same page. No reg needed.</p>
+<p>Pick your year and the part you need to compare prices from eBay, GSF Car Parts, My Motor World and Demon Tweeks. We show each shop that has a match for your {E(name)}, and you can check Amazon from the same page. No reg needed.</p>
 <div class="find" id="find" data-make="{E(c[1])}" data-model="{E(c[2])}"><label for="yr">What year is your {E(c[2])}?</label><select id="yr"><option value="">Choose a year</option>{yrs}</select>
 <label id="pl">Which part do you need?</label><div class="parts" role="group" aria-labelledby="pl">{''.join(f'<button type="button">{E(p)}</button>' for p in parts)}</div>
 <details class="allp"><summary>See all parts</summary><div id="allParts"></div></details>
@@ -132,8 +132,8 @@ for q in PP:
 <h2>More parts</h2><ul class="cars">{links}</ul>
 <form id="pf" class="pf"><label for="pq">Looking for something else for your {E(c[2])}?</label><div><input id="pq" type="text" placeholder="Part name or number" autocomplete="off"/><button type="submit">Search</button></div></form><script src="/cars/cars.js" defer></script>"""
     os.makedirs('.'+path,exist_ok=True)
-    open('.'+path+'index.html','w',encoding='utf8').write(page(f"{h}: Compare UK Prices",f"Compare live eBay and GSF prices on {low} for the {name}. Choose your year, and see what to check so you order the right ones." if part.endswith('s') else f"Compare live eBay and GSF prices on a {name} {low}. Choose your year, and see what to check so you order the right one.",path,body,ld[0]))
-body='<div class="crumb"><a href="/">Home</a> › Parts by car</div><h1>Compare car parts by car</h1><p>Choose your car, then your year and part, to compare eBay and GSF Car Parts prices. No reg needed.</p><ul class="cars">'+''.join(f'<li><a href="{u}">{E(n)}</a></li>' for n,u in sorted(names))+'</ul><h2>Car not listed?</h2><p><a href="/">Search with your reg</a>. That works for most UK cars.</p>'
+    open('.'+path+'index.html','w',encoding='utf8').write(page(f"{h}: Compare UK Prices",f"Compare {name} {low} prices from eBay, GSF, My Motor World and Demon Tweeks. Choose your year and see what to check first." if part.endswith('s') else f"Compare {name} {low} prices from eBay, GSF, My Motor World and Demon Tweeks. Choose your year and see what to check first.",path,body,ld[0]))
+body='<div class="crumb"><a href="/">Home</a> › Parts by car</div><h1>Compare car parts by car</h1><p>Choose your car, then your year and part, to compare prices from eBay, GSF Car Parts, My Motor World and Demon Tweeks. No reg needed.</p><ul class="cars">'+''.join(f'<li><a href="{u}">{E(n)}</a></li>' for n,u in sorted(names))+'</ul><h2>Car not listed?</h2><p><a href="/">Search with your reg</a>. That works for most UK cars.</p>'
 open('cars/index.html','w',encoding='utf8').write(page('Car Parts by Car: Compare UK Prices','Choose your car to compare live prices on brakes, filters, clutches and more. No reg needed.','/cars/',body,crumbs([('Home','/'),('Parts by car','/cars/')])))
 # shared fitment rules are copied from index.html so both searches always agree
 s=open('index.html',encoding='utf8').read()
@@ -187,7 +187,7 @@ async function go(){
     if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
     ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty'||cards.some(function(c){return c.isLive&&c.sup.n===q.n;}))return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
     var groups=shopGroups(cards),bar=shopBar(groups);
-    if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
+    if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF, My Motor World or Demon Tweeks. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
     var h='<h2>'+(byNumber?'Part number '+esc(part):esc(part)+' for a '+esc(name))+'</h2>'+spellNote(typed,part)+tabs+bar;
     if(byNumber)h+='<p class="note"><strong>Part number search.</strong> This isn\'t matched to your car. Check the number on your old part before you buy.</p>';
