@@ -1077,7 +1077,8 @@ function markCheap(rows,part){
   var groups={};
   rows.forEach(function(r){
     if(r.isUsed||r.isGsf||r.isShop||r.isFeed||r.fit!=='match'||isDoubtful(r.fitText)||(isArmSearch(part)&&!partEnd(r.partTitle)))return;
-    var k=mirrorSide(r.partTitle)==='Both'?'pair':'one';(groups[k]=groups[k]||[]).push(r);
+    // "left or right" is one part that fits either side, not a pair
+    var k=mirrorSide(r.partTitle)==='Both'&&!/\b(left|right|lh|rh|l|r) ?(or|\/) ?(left|right|lh|rh|l|r)\b|\bsingle\b|\bx ?1\b|\b1 ?x\b|\beither\b/i.test(r.partTitle)?'pair':'one';(groups[k]=groups[k]||[]).push(r);
   });
   Object.keys(groups).forEach(function(k){
     var g=groups[k],p=g.map(function(r){return Number(r.totalPrice||r.price);}).sort(function(a,b){return a-b;}),n=p.length;
