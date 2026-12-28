@@ -560,7 +560,9 @@ function isMirrorBit(title){
 // Mirrors and shock absorbers are sold by side. UK cars: left is the passenger side, right is the driver's side.
 function isShockSearch(p){return /\bshocks?\b|\bstruts?\b/i.test(p)&&!/mount|bearing|boot|bonnet|tailgate|cover|bump|spring|bush|brace|bolt|top/i.test(p);}
 function isCaliperSearch(p){return /\bcalipers?\b/i.test(p)&&!/repair|rebuild|\bkits?\b|carrier|bracket|paint|cover|slid|\bpins?\b|piston|seal|bolt|fitting|hose/i.test(p);}
-function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p)||isCaliperSearch(p)||isArmSearch(p);}
+// Other parts made for one side of the car. The side buttons only show for these when the listings say left or right
+function isHandedPart(p){return /\b((outer )?(track|tie) rod end|headlights?|headlamps?|(rear|tail) lights?|fog lights?|side indicator|mirror (glass|cover)|front wing|door handle|window regulator|door lock( actuator)?|drive ?shaft|front wiper arm|wheel arch liner|handbrake cable|brake hose|abs sensor|parking sensor)$/i.test(String(p||'').trim());}
+function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p)||isCaliperSearch(p)||isArmSearch(p)||isHandedPart(p);}
 function mirrorSide(title){
   var t=String(title||'').replace(/\b(left|right)[ -]hand[ -]drive\b|\b[lr]hd\b/gi,' ');
   var l=/\bleft\b|\blhs?\b|\bn\/s\b|\bnsf?\b|\bpassenger'?s?\b|\bnear ?-?side\b|\b(front|rear) l\b/i.test(t),r=/\bright\b|\brhs?\b|\bo\/s\b|\bosf?\b|\bdriver'?s?\b|\boff ?-?side\b|\b(front|rear) r\b/i.test(t);
@@ -570,6 +572,7 @@ function mirrorSide(title){
 function onSide(title,side){var m=mirrorSide(title);return !side||m===side||m==='Both';}
 function sideBar(titles,side,part){
   if(!isSideSearch(part)||!titles.length)return '';
+  if(isHandedPart(part)&&!side){var one=titles.filter(function(t){return /^(Left|Right)$/.test(mirrorSide(t));}).length;if(one<2||one*4<titles.length)return '';}
   function b(k,name,sub){var n=titles.filter(function(t){return onSide(t,k);}).length;return '<button type="button" class="sideb'+(k===side?' on':'')+'" aria-pressed="'+(k===side)+'" onclick="setSide(\''+k+'\')">'+name+' ('+n+')'+(sub?'<small>'+sub+'</small>':'')+'</button>';}
   var un=side?titles.filter(function(t){return !mirrorSide(t);}).length:0;
   return '<div class="sidebar"><p>Which side do you need?</p><div role="group" aria-label="Side of the car">'+b('Left','Left','Passenger side')+b('Right','Right','Driver\'s side')+b('','All','Either side')+'</div>'+(un?'<p class="sden">'+un+' more '+(un===1?'doesn\'t':'don\'t')+' say which side. Tap All to see '+(un===1?'it':'them')+'.</p>':'')+'</div>';
@@ -1024,6 +1027,10 @@ function shopGroups(cards){
   });
   return out;
 }
+// How each shop takes payment, checked on the shops' own pages in Dec 2026. Pay-later options (Klarna, Clearpay) are left out:
+// they are credit, and advertising credit in the UK has its own rules.
+var PAY_WAYS={'eBay':['Visa','Mastercard','PayPal','Apple Pay','Google Pay'],'GSF Car Parts':['Visa','Mastercard','Amex','PayPal','Apple Pay','Google Pay'],'My Motor World':['Visa','Mastercard','Amex','PayPal','Apple Pay','Google Pay']};
+function payBar(n){var w=PAY_WAYS[n];return w?'<div class="paybar"><span class="payt">Pay '+(n==='GSF Car Parts'?'GSF':n)+' with</span>'+w.map(function(x){return '<span class="payw">'+x+'</span>';}).join('')+'</div>':'';}
 function shopBar(groups){
   if(groups.length<2)return '';
   var priced=groups.filter(function(g){return g.live;}).length,links=groups.length-priced;
@@ -1110,7 +1117,7 @@ async function go(){
     }
     groups.forEach(function(g,i){
       if(!g.live)return;
-      h+='<div id="shop'+i+'">'+g.first.map(rowHtml).join('');
+      h+='<div id="shop'+i+'">'+g.first.map(rowHtml).join('')+payBar(g.n);
       if(g.more.length){var m='See '+g.more.length+' more from '+g.n;h+='<button type="button" class="morebtn" aria-expanded="false" data-more="'+esc(m)+' ▾" data-less="Hide extra '+esc(g.n)+' results ▴" onclick="toggleMore(this,\'more'+i+'\')">'+esc(m)+' ▾</button><div id="more'+i+'" hidden>'+g.more.map(rowHtml).join('')+'</div>';}
       h+='</div>';
     });

@@ -191,6 +191,10 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .c-mini-bdg.new{background:var(--bl);color:#fff;}
 .c-mini-bdg.used{background:var(--or);color:#fff;}
 .c-mini-bdg.free{background:var(--gn);color:var(--gr);}
+.paybar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;background:#fff;border-top:1px solid #E3EAF8;}
+.payt{font-family:'Nunito',sans-serif;font-weight:800;font-size:.78rem;color:#3D4A66;margin-right:2px;}
+.payw{display:inline-flex;align-items:center;min-height:26px;padding:3px 9px;border:1.5px solid #C9D6F0;border-radius:6px;background:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:.76rem;line-height:1;color:#0A2A66;white-space:nowrap;}
+.payfront{justify-content:center;background:none;border:0;padding:16px 0 0;}.payfront .payt{flex:1 0 100%;text-align:center;margin:0 0 2px;}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
 .chip{display:inline-flex;align-items:center;gap:5px;font-family:'Nunito',sans-serif;font-weight:900;font-size:.72rem;line-height:1;padding:6px 9px;border-radius:7px;white-space:nowrap;}
 .chip.stock{background:#14803C;color:#fff;}.chip.free{background:#FFD100;color:#0A1A3A;}.chip.new{background:#003DA5;color:#fff;}.chip.used{background:#B54A00;color:#fff;}
@@ -487,6 +491,7 @@ footer nav{background:transparent !important;position:static !important;box-shad
   <div class="sup-in">
     <div class="sup-lbl">Comparing 10 approved UK affiliate partners</div>
     <div class="sup-pills" id="supPills"></div>
+    <div class="paybar payfront"><span class="payt">You pay the shop, not us. eBay, GSF and My Motor World all take:</span><span class="payw">Visa</span><span class="payw">Mastercard</span><span class="payw">PayPal</span><span class="payw">Apple Pay</span><span class="payw">Google Pay</span></div>
   </div>
 </section>
 <section class="stats">
@@ -1398,7 +1403,9 @@ function isMirrorBit(title){
 // Mirrors and shock absorbers are sold by side. UK cars: left is the passenger side, right is the driver's side.
 function isShockSearch(p){return /\bshocks?\b|\bstruts?\b/i.test(p)&&!/mount|bearing|boot|bonnet|tailgate|cover|bump|spring|bush|brace|bolt|top/i.test(p);}
 function isCaliperSearch(p){return /\bcalipers?\b/i.test(p)&&!/repair|rebuild|\bkits?\b|carrier|bracket|paint|cover|slid|\bpins?\b|piston|seal|bolt|fitting|hose/i.test(p);}
-function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p)||isCaliperSearch(p)||isArmSearch(p);}
+// Other parts made for one side of the car. The side buttons only show for these when the listings say left or right
+function isHandedPart(p){return /\b((outer )?(track|tie) rod end|headlights?|headlamps?|(rear|tail) lights?|fog lights?|side indicator|mirror (glass|cover)|front wing|door handle|window regulator|door lock( actuator)?|drive ?shaft|front wiper arm|wheel arch liner|handbrake cable|brake hose|abs sensor|parking sensor)$/i.test(String(p||'').trim());}
+function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p)||isCaliperSearch(p)||isArmSearch(p)||isHandedPart(p);}
 function mirrorSide(title){
   var t=String(title||'').replace(/\b(left|right)[ -]hand[ -]drive\b|\b[lr]hd\b/gi,' ');
   var l=/\bleft\b|\blhs?\b|\bn\/s\b|\bnsf?\b|\bpassenger'?s?\b|\bnear ?-?side\b|\b(front|rear) l\b/i.test(t),r=/\bright\b|\brhs?\b|\bo\/s\b|\bosf?\b|\bdriver'?s?\b|\boff ?-?side\b|\b(front|rear) r\b/i.test(t);
@@ -1408,6 +1415,7 @@ function mirrorSide(title){
 function onSide(title,side){var m=mirrorSide(title);return !side||m===side||m==='Both';}
 function sideBar(titles,side,part){
   if(!isSideSearch(part)||!titles.length)return '';
+  if(isHandedPart(part)&&!side){var one=titles.filter(function(t){return /^(Left|Right)$/.test(mirrorSide(t));}).length;if(one<2||one*4<titles.length)return '';}
   function b(k,name,sub){var n=titles.filter(function(t){return onSide(t,k);}).length;return '<button type="button" class="sideb'+(k===side?' on':'')+'" aria-pressed="'+(k===side)+'" onclick="setSide(\''+k+'\')">'+name+' ('+n+')'+(sub?'<small>'+sub+'</small>':'')+'</button>';}
   var un=side?titles.filter(function(t){return !mirrorSide(t);}).length:0;
   return '<div class="sidebar"><p>Which side do you need?</p><div role="group" aria-label="Side of the car">'+b('Left','Left','Passenger side')+b('Right','Right','Driver\'s side')+b('','All','Either side')+'</div>'+(un?'<p class="sden">'+un+' more '+(un===1?'doesn\'t':'don\'t')+' say which side. Tap All to see '+(un===1?'it':'them')+'.</p>':'')+'</div>';
@@ -1932,6 +1940,10 @@ function shopGroups(cards){
   });
   return out;
 }
+// How each shop takes payment, checked on the shops' own pages in Dec 2026. Pay-later options (Klarna, Clearpay) are left out:
+// they are credit, and advertising credit in the UK has its own rules.
+var PAY_WAYS={'eBay':['Visa','Mastercard','PayPal','Apple Pay','Google Pay'],'GSF Car Parts':['Visa','Mastercard','Amex','PayPal','Apple Pay','Google Pay'],'My Motor World':['Visa','Mastercard','Amex','PayPal','Apple Pay','Google Pay']};
+function payBar(n){var w=PAY_WAYS[n];return w?'<div class="paybar"><span class="payt">Pay '+(n==='GSF Car Parts'?'GSF':n)+' with</span>'+w.map(function(x){return '<span class="payw">'+x+'</span>';}).join('')+'</div>':'';}
 function shopBar(groups){
   if(groups.length<2)return '';
   var priced=groups.filter(function(g){return g.live;}).length,links=groups.length-priced;
@@ -1990,7 +2002,7 @@ function renderResults(part,v){
   // The tick only covers make, model and year. The order stays the same, so kits that name the car still come first
   if(isServiceKit(part)&&kitOilTypes>1)liveRows.forEach(function(r){if(!r.isFeed&&!r.isGsf)r.kitWarn=true;});
   var allCards=[];
-  liveRows.forEach(function(r,i){r.isBike=isMotorbike(v);r.isBest=(r===lowest&&!r.cheapWarn&&!isDoubtful(r.fitText)&&!(isArmSearch(part)&&!partEnd(r.partTitle))&&!isOilPart(part)&&!isBrakePart(part)&&r.fit==='match'&&r.fitYears&&!r.isUsed&&!r.kitWarn);allCards.push(r);});
+  liveRows.forEach(function(r,i){r.isBike=isMotorbike(v);r.isBest=(r===lowest&&!r.cheapWarn&&!isDoubtful(r.fitText)&&!(isArmSearch(part)&&!partEnd(r.partTitle))&&!isOilPart(part)&&!isBrakePart(part)&&!isSafetyPart(part)&&!(isSideSearch(part)&&!currentSide)&&r.fit==='match'&&r.fitYears&&!r.isUsed&&!r.kitWarn);allCards.push(r);});
   // single filters go together, straight after the first full kit
   var singles=allCards.filter(function(r){return r.kitPart;});
   if(singles.length){
@@ -2044,7 +2056,7 @@ function renderResults(part,v){
   var groups=shopGroups(allCards);
   html=(isTyreSearch(part)&&!tyreSizes(part).length?tyreBox(part):'')+spellNote(typedPart,part)+sides+tabs+shopBar(groups)+html;
   groups.forEach(function(g,i){
-    html+='<div id="shop'+i+'">'+g.first.map(makeRow).join('');
+    html+='<div id="shop'+i+'">'+g.first.map(makeRow).join('')+(g.live?payBar(g.n):'');
     if(g.more.length){
       var more='See '+g.more.length+' more from '+g.n;
       html+='<button type="button" class="morebtn" aria-expanded="false" data-more="'+esc(more)+' ▾" data-less="Hide extra '+esc(g.n)+' results ▴" onclick="toggleMore(this,\'more'+i+'\')">'+esc(more)+' ▾</button><div id="more'+i+'" hidden>'+g.more.map(makeRow).join('')+'</div>';

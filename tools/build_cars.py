@@ -87,7 +87,7 @@ def page(title,desc,path,body,ld):
 <footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer></body></html>
 """
 def crumbs(items): return {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":B+u} for i,(n,u) in enumerate(items)]}
-os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.sortbar{padding'):_x.index('.crow:last-child')].replace('.sidebar{padding:10px 10px 0}','.sidebar{padding:0 0 12px}').replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;').replace('.sortbar{padding:12px 10px 0;}','.sortbar{padding:0 0 4px;}')+".morebtn{border-radius:10px;margin-bottom:10px}.allp{margin-top:14px}.allp summary{font-family:Nunito,Arial,sans-serif;font-weight:900;color:var(--bl);cursor:pointer;padding:10px 0}.allp h3{font-size:1rem;font-weight:900;margin:16px 0 8px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
+os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.paybar{'):_x.index('.payfront{')]+_x[_x.index('.sortbar{padding'):_x.index('.crow:last-child')].replace('.sidebar{padding:10px 10px 0}','.sidebar{padding:0 0 12px}').replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;').replace('.sortbar{padding:12px 10px 0;}','.sortbar{padding:0 0 4px;}')+".morebtn{border-radius:10px;margin-bottom:10px}.allp{margin-top:14px}.allp summary{font-family:Nunito,Arial,sans-serif;font-weight:900;color:var(--bl);cursor:pointer;padding:10px 0}.allp h3{font-size:1rem;font-weight:900;margin:16px 0 8px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
 names=[(f"{c[1]} {c[2]}",f"/cars/{slug(c)}/") for c in C]
 for c in C:
     name=f"{c[1]} {c[2]}"; path=f"/cars/{slug(c)}/"; auto=len(c)>7
@@ -203,7 +203,7 @@ async function go(){
     }
     groups.forEach(function(g,i){
       if(!g.live)return;
-      h+='<div id="shop'+i+'">'+g.first.map(rowHtml).join('');
+      h+='<div id="shop'+i+'">'+g.first.map(rowHtml).join('')+payBar(g.n);
       if(g.more.length){var m='See '+g.more.length+' more from '+g.n;h+='<button type="button" class="morebtn" aria-expanded="false" data-more="'+esc(m)+' ▾" data-less="Hide extra '+esc(g.n)+' results ▴" onclick="toggleMore(this,\'more'+i+'\')">'+esc(m)+' ▾</button><div id="more'+i+'" hidden>'+g.more.map(rowHtml).join('')+'</div>';}
       h+='</div>';
     });
