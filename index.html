@@ -1680,6 +1680,8 @@ function fitOf(title,part,v,ebayFit){
     if(stale)return {level:'check',text:'Listed for an older shape: check it fits'};
     return {level:'match',years:true,text:'Title lists your model and year'};
   }
+  // brakes, steering and suspension: a model name alone is not enough for a green tick
+  if(year&&isSafetyPart(part))return {level:'match',years:false,text:'Not confirmed for a '+year+'. The title names your model but no year, so ask the seller to check your reg'};
   return {level:'match',years:false,text:'Title lists your model. Check the year'};
 }
 function openPic(img){
@@ -1795,7 +1797,7 @@ function makeRow(opts){
   if(opts.seller)html+='<div class="c-seller" style="font-size:.55rem;color:var(--mg);">Seller: '+esc(opts.seller)+'</div>';
   if(infoText(opts.info))html+='<div class="soldby">'+esc(infoText(opts.info))+'</div>';
   if(opts.kitWarn)html+='<div class="fit check">⚠ '+KIT_NOTE+'</div>';
-  if(opts.fit&&!(opts.kitWarn&&opts.fit==='match'))html+='<div class="fit '+(/older shape/.test(opts.fitText)?'check':opts.fit)+'">'+(opts.fit==='match'&&!/older shape/.test(opts.fitText)?'✓ '+esc(opts.fitText):'⚠ '+esc(opts.fitText))+'</div>';
+  if(opts.fit&&!(opts.kitWarn&&opts.fit==='match'))html+='<div class="fit '+(/older shape|^Not confirmed/.test(opts.fitText)?'check':opts.fit)+'">'+(opts.fit==='match'&&!/older shape|^Not confirmed/.test(opts.fitText)?'✓ '+esc(opts.fitText):'⚠ '+esc(opts.fitText))+'</div>';
   if(!opts.isBike&&(isTrade(opts)?isSafetyPart(opts.part):opts.isLive&&isBrakePart(opts.part)))html+='<div class="fit check">'+shapeWarn(opts.part)+'</div>';
   if(opts.isLive&&unitNote(opts.partTitle,opts.part))html+='<div class="fit check">⚠ '+unitNote(opts.partTitle,opts.part)+'</div>';
   if(opts.isLive&&titleDrive(opts.partTitle)&&hasDriveTypes(theCar(),opts.part))html+='<div class="fit check">⚠ '+titleDrive(opts.partTitle)+'</div>';

@@ -832,6 +832,8 @@ function fitOf(title,part,v,ebayFit){
     if(stale)return {level:'check',text:'Listed for an older shape: check it fits'};
     return {level:'match',years:true,text:'Title lists your model and year'};
   }
+  // brakes, steering and suspension: a model name alone is not enough for a green tick
+  if(year&&isSafetyPart(part))return {level:'match',years:false,text:'Not confirmed for a '+year+'. The title names your model but no year, so ask the seller to check your reg'};
   return {level:'match',years:false,text:'Title lists your model. Check the year'};
 }
 function openPic(img){
