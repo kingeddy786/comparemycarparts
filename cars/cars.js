@@ -657,6 +657,10 @@ function modelNames(v){
 function titleYears(title){
   var out=[],m,now=new Date().getFullYear()+1,t=String(title||'').replace(/\b((?:19|20)\d\d)\/\d\d ?(-|–|to) ?((?:19|20)\d\d)\b/g,'$1-$3'); // "2012/13-2020"
   function full(y){y=parseInt(y,10);return y<100?(y>50?1900+y:2000+y):y;}
+  // parts makers write month.year: "06.01-12.19" or "10.17-"
+  var my=/(?:^|[^\d.\/])(?:0[1-9]|1[0-2])[.\/](\d\d) ?(?:-|–|>) ?(?:(?:0[1-9]|1[0-2])[.\/](\d\d)(?![\d.\/])|(?=\s|$|[a-z)]))/gi;
+  while((m=my.exec(t)))out.push([full(m[1]),m[2]?full(m[2]):now,!m[2]]);
+  if(out.length)return out.filter(function(r){return r[1]>=r[0]&&r[0]<=now;});
   var re=/\b((?:19|20)\d\d)\s*(?:-|–|to\b|>|\/|\+|on(?:wards)?\b)\s*((?:19|20)\d\d|\d\d(?!\d)|on(?:wards)?|present)?/gi;
   while((m=re.exec(t)))out.push([full(m[1]),m[2]&&/\d/.test(m[2])?full(m[2]):now,!(m[2]&&/\d/.test(m[2]))]);
   if(!out.length){re=/(?:^|\s)([012]\d)\s?(?:-|to)\s?([012]\d|on(?:wards)?)?(?=\s|$|\.)/gi;
