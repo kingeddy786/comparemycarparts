@@ -827,7 +827,6 @@ var LOGOS = {
   'eBay': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><text x="49" y="28" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="26" font-style="italic"><tspan fill="#E53238">e</tspan><tspan fill="#0064D2">b</tspan><tspan fill="#F5AF02">a</tspan><tspan fill="#86B817">y</tspan></text></svg>',
   'Amazon': '<svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg"><text x="0" y="24" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#232F3E">amazon</text><path d="M5,30 Q40,38 80,30" stroke="#FF9900" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
   'Demon Tweeks': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="8" width="100" height="24" rx="3" fill="#000"/><text x="6" y="20" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#E30613">DEMON</text><text x="6" y="30" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#fff">TWEEKS</text></svg>',
-  'Norfolk Prestige Car Parts UK': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><path d="M5 24 Q15 14 30 14 L55 14 Q65 14 70 22 L70 24 Z" fill="#C8102E"/><text x="3" y="34" font-family="Times,serif" font-style="italic" font-weight="700" font-size="8" fill="#C8102E">Norfolk Prestige</text></svg>',
   'The Green Spark Plug Company': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="20" r="11" fill="#1a7a3a"/><text x="9" y="25" font-family="Arial,sans-serif" font-weight="900" font-size="12" fill="#fff">GS</text><text x="30" y="17" font-family="Arial,sans-serif" font-weight="800" font-size="8" fill="#1a7a3a">GREEN SPARK</text><text x="30" y="28" font-family="Arial,sans-serif" font-weight="800" font-size="8" fill="#1a1a1a">PLUG CO.</text></svg>',
   'Japspeed UK': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="8" width="100" height="24" rx="3" fill="#1a1a1a"/><text x="6" y="26" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#E30613">JAP</text><text x="38" y="26" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#fff">SPEED</text></svg>',
   '4x4 Predator': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="8" width="100" height="24" rx="3" fill="#3a4a1a"/><text x="5" y="26" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#FFD100">4x4 PREDATOR</text></svg>',
@@ -835,7 +834,7 @@ var LOGOS = {
   'mytyres.co.uk': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="20" r="11" fill="#1a1a1a"/><circle cx="14" cy="20" r="5" fill="none" stroke="#FFD100" stroke-width="2"/><text x="30" y="17" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#1a1a1a">my</text><text x="30" y="28" font-family="Arial,sans-serif" font-weight="900" font-size="8" fill="#E30613">tyres</text></svg>',
   'My Motor World': '<svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="20" r="11" fill="#E30613"/><text x="7" y="24" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#fff">MW</text><text x="30" y="17" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#1a1a1a">MOTOR</text><text x="30" y="29" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#1a1a1a">WORLD</text></svg>'
 };
-// === ALL_SUPS: ONLY your 11 approved affiliate partners ===
+// === ALL_SUPS: ONLY your 10 approved affiliate partners ===
 var ALL_SUPS = [
   // LIVE: eBay (via cmcp-ebay Worker)
   {n:'eBay', live:true, type:'marketplace'},
@@ -848,7 +847,6 @@ var ALL_SUPS = [
   // SEARCH-LINK affiliate partners (Awin/Amazon)
   {n:'Amazon', type:'marketplace', url:function(p,v){return 'https://www.amazon.co.uk/s?k='+encodeURIComponent(p+' '+v)+'&tag='+AFF.amazon;}},
   {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=6538&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p));}},
-  {n:'Norfolk Prestige Car Parts UK', type:'retailer', prestige:true, url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=63604&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.norfolkprestigecarparts.co.uk/search?q='+encodeURIComponent(p));}},
   {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.com/catalogsearch/result/?q='+encodeURIComponent(p));}},
   {n:'mytyres.co.uk', type:'specialty', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=4118&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mytyres.co.uk/cgi-bin/rshop.pl?fns=search&w='+encodeURIComponent(p));}}
 ];
@@ -864,7 +862,6 @@ var ALL_SUPS = [
   // SEARCH-LINK affiliate partners (Awin/Amazon)
   {n:'Amazon', type:'marketplace', url:function(p,v){return 'https://www.amazon.co.uk/s?k='+encodeURIComponent(p+' '+v)+'&tag='+AFF.amazon;}},
   {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=6538&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p));}},
-  {n:'Norfolk Prestige Car Parts UK', type:'retailer', prestige:true, url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=63604&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.norfolkprestigecarparts.co.uk/search?q='+encodeURIComponent(p));}},
   {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.com/catalogsearch/result/?q='+encodeURIComponent(p));}},
   {n:'mytyres.co.uk', type:'specialty', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=4118&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mytyres.co.uk/cgi-bin/rshop.pl?fns=search&w='+encodeURIComponent(p));}}
 ];
