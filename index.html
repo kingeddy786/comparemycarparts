@@ -1300,7 +1300,7 @@ var WRONG_NOUNS = [
 ];
 var POSITION_WORDS = ['front','rear','left','right','near','off','side','upper','lower','inner','outer','o/s','n/s','genuine','new','used','x','for','fits','the','and','with'];
 // The trade has several names for the same part. Both the search and the title are put into one wording before they are compared.
-var SAME=[[/\bdust (cover|protection) (bump ?stops? )?(repair )?kits?\b|\bshock absorber (protective |dust )?(cover|cap)s?\/(rubber )?(boot|bellow)s?\b/gi,'shock absorber dust cover kit'],[/\b(suspension |shock absorber )?top (strut )?mount(ing)?s?\b|\bstrut (support )?(top )?(mount(ing)?s?|bearing)\b|\bshock absorber mount(ing)?s?\b/gi,'strut mount'],[/\b(trailing arm|axle beam|rear axle|axle) (mount(ing)? |beam )?bush(es|ings?)?\b/gi,'axle bush'],[/\b(radiator|coolant|water) (coolant )?(hose|pipe)s?\b/gi,'coolant hose'],[/\b(diesel )?particulate filter\b/gi,'dpf filter'],[/\bexhaust (rubber )?(hanger|mount(ing)?|rubber)s?( holder)?( system)?\b/gi,'exhaust mount'],[/\bsump (drain )?plug( ?(&|and|with|\+) ?washer)?\b/gi,'sump plug'],[/\bbrake booster\b/gi,'brake servo'],[/\b(turn signal|steering column|indicator) (stalk|switch|lever)( switch)?\b/gi,'indicator stalk'],[/\b(front pipe|down ?pipe|link pipe)\b/gi,'front pipe'],[/\bdoor (lock|latch) (mechanism|actuator|motor|solenoid|module|catch|latch)\b/gi,'door lock actuator'],[/\b(tailgate|boot ?lid|boot) (door )?(lock|latch|catch)\b/gi,'boot lock'],[/\b(heater |blower )?(fan )?(blower )?(motor )?(fan )?resist[oe]rs?\b/gi,'heater resistor'],[/\b(side|wing) (indicator|repeater|marker)s?( lamp| light)?s?\b|\bindicator repeater\b/gi,'siderepeater'],
+var SAME=[[/\b(heat exchanger,? ?interior heating|heater (radiator|core)|interior heating heat exchanger)\b/gi,'heater matrix'],[/\b(interior|cabin|hvac) blower\b(?! ?(fan |motor )*resist)( ?fan)?( ?motor)?/gi,'heater blower motor'],[/\bheater fan motor\b(?! ?(fan |blower )*resist)/gi,'heater blower motor'],[/\b(exhaust )?catalysts?\b|\bcat(alytic)? converters?\b/gi,'catalytic converter'],[/\bdust (cover|protection) (bump ?stops? )?(repair )?kits?\b|\bshock absorber (protective |dust )?(cover|cap)s?\/(rubber )?(boot|bellow)s?\b/gi,'shock absorber dust cover kit'],[/\b(suspension |shock absorber )?top (strut )?mount(ing)?s?\b|\bstrut (support )?(top )?(mount(ing)?s?|bearing)\b|\bshock absorber mount(ing)?s?\b/gi,'strut mount'],[/\b(trailing arm|axle beam|rear axle|axle) (mount(ing)? |beam )?bush(es|ings?)?\b/gi,'axle bush'],[/\b(radiator|coolant|water) (coolant )?(hose|pipe)s?\b/gi,'coolant hose'],[/\b(diesel )?particulate filter\b/gi,'dpf filter'],[/\bexhaust (rubber )?(hanger|mount(ing)?|rubber)s?( holder)?( system)?\b/gi,'exhaust mount'],[/\bsump (drain )?plug( ?(&|and|with|\+) ?washer)?\b/gi,'sump plug'],[/\bbrake booster\b/gi,'brake servo'],[/\b(turn signal|steering column|indicator) (stalk|switch|lever)( switch)?\b/gi,'indicator stalk'],[/\b(front pipe|down ?pipe|link pipe)\b/gi,'front pipe'],[/\bdoor (lock|latch) (mechanism|actuator|motor|solenoid|module|catch|latch)\b/gi,'door lock actuator'],[/\b(tailgate|boot ?lid|boot) (door )?(lock|latch|catch)\b/gi,'boot lock'],[/\b(heater |blower )?(fan )?(blower )?(motor )?(fan )?resist[oe]rs?\b/gi,'heater resistor'],[/\b(side|wing) (indicator|repeater|marker)s?( lamp| light)?s?\b|\bindicator repeater\b/gi,'siderepeater'],
   [/\b(tie|track)[ -]?rods?\b/gi,'track rod'],[/\b(stabili[sz]er|sway ?bar|anti[ -]?roll ?bar|arb)[ -]*(drop )?(links?|link rods?|rods?\/struts?)\b|\bdrop links?\b/gi,'anti roll bar link'],
   [/\b(stabili[sz]er|sway ?bar|arb)[ -]*bush/gi,'anti roll bar bush'],[/\bdrive ?shafts?\b/gi,'driveshaft'],[/\b(a\/c|ac|air[ -]?con|aircon|air conditioning)\b/gi,'air con'],
   [/\b(track )?control ?(arm)? ?[\/-] ?trailing arms?\b/gi,'control arm'],[/\b(control|suspension|track control) arms?\b/gi,'control arm wishbone'],[/\bwishbones?\b/gi,'wishbone control arm'],[/\b(splash|dust) (shield|panel|guard|plate)s?\b|\bback ?plates?\b/gi,'backing plate'],
@@ -1333,7 +1333,7 @@ function partKey(p){return sameWords(String(p||'').toLowerCase()).toLowerCase().
 // "Brake caliper" counts too, not only "Front brake caliper"
 function isListedPart(p){var k=partKey(p);return PARTS.some(function(x){x.key=x.key||partKey(x.n);return x.key===k||x.key.replace(/^(front|rear) /,'')===k;});}
 // The cheapest listings for these parts are mostly bolts and bits, so ask for a longer list to check
-var ASK={'front coil spring':'Front Suspension Coil Spring','exhaust mount':'Exhaust Rubber Mount','engine undertray':'Under Engine Cover','headlight':'Headlight Headlamp Unit','exhaust front pipe':'Exhaust Link Pipe'};
+var ASK={'clutch release bearing':'Release Bearing','heater matrix':'Heat Exchanger Interior Heating','heater blower motor':'Heater Fan Motor','boot struts':'Tailgate Boot Struts','catalytic converter':'Exhaust Catalytic Converter','front coil spring':'Front Suspension Coil Spring','exhaust mount':'Exhaust Rubber Mount','engine undertray':'Under Engine Cover','headlight':'Headlight Headlamp Unit','exhaust front pipe':'Exhaust Link Pipe'};
 // eBay files "wishbone" on its own under ball joints. "Control Arm Wishbone" finds the arms themselves
 function isArmSearch(p){return /\b(wishbones?|(control|suspension) arms?)$/i.test(String(p||'').trim())&&!/trailing/i.test(p);}
 function askFor(part){
@@ -1420,6 +1420,9 @@ function isRelevantResult(title, partName){
   var plain=isListedPart(partName)||isArmSearch(partName);
   // "Header Tank & Cap" is a whole tank that comes with a cap. "Tank Cap" is only the cap
   if(/expansion (tank|bottle)$/i.test(partName))title=String(title||'').replace(/ ?(&|\+|\b(and|with|inc(l|luding)?|w)\b\.?\/?) ?(a |new |level )?(caps?|lid|sensor)\b/gi,' ');
+  // sellers call a mirror cover a "cover cap", "casing" or "housing"
+  if(/mirror cover$/i.test(partName)&&/\bcovers?\b/i.test(title||''))title=String(title).replace(/\b(caps?|cases?|casings?|housings?)\b/gi,' ');
+  if(/^heater blower motor$/i.test(partName)&&/\blhd\b|resist/i.test(title||''))return false;
   if(/\bbush(es)?$/i.test(partName)){
     // "Control Arm Bush ... Mounting" is still a bush; a rear trailing arm bush is a different part
     if(/\bbush(es)?\b/i.test(title||''))title=String(title).replace(/\bmount(ing)?s?\b/gi,' ');
@@ -1547,7 +1550,7 @@ function titleYears(title){
   if(out.length)return out.filter(function(r){return r[1]>=r[0]&&r[0]<=now;});
   var re=/\b((?:19|20)\d\d)\s*(?:-|–|to\b|>|\/|\+|on(?:wards)?\b)\s*((?:19|20)\d\d|\d\d(?!\d)|on(?:wards)?|present)?/gi;
   while((m=re.exec(t)))out.push([full(m[1]),m[2]&&/\d/.test(m[2])?full(m[2]):now,!(m[2]&&/\d/.test(m[2]))]);
-  if(!out.length){re=/(?:^|\s)([012]\d)\s?(?:-|to)\s?([012]\d|on(?:wards)?)?(?=\s|$|\.)/gi;
+  if(!out.length){re=/(?:^|\s)([0129]\d)\s?(?:-|to)\s?([0129]\d|on(?:wards)?)?(?=\s|$|\.)/gi;
     while((m=re.exec(t)))out.push([full(m[1]),/\d/.test(m[2]||'')?full(m[2]):now,!/\d/.test(m[2]||'')]);}
   return out.filter(function(r){return r[1]>=r[0]&&r[0]<=now;});
 }
