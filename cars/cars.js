@@ -227,7 +227,8 @@ function markCheap(rows,part){
     var g=groups[k],p=g.map(function(r){return Number(r.totalPrice||r.price);}).sort(function(a,b){return a-b;}),n=p.length;
     if(n<5)return; // too few to know what is normal
     var mid=n%2?p[(n-1)/2]:(p[n/2-1]+p[n/2])/2;
-    g.forEach(function(r){r.cheapWarn=Number(r.totalPrice||r.price)<mid*0.6;});
+    var low=g.filter(function(r){return Number(r.totalPrice||r.price)<mid*0.6;});
+    if(low.length<=2)low.forEach(function(r){r.cheapWarn=true;}); // several sellers at that price means it is simply the budget price
   });
 }
 function orderRows(rows,mode,part,v){
