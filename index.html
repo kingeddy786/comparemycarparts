@@ -924,6 +924,7 @@ function detectSearchType(input){
 var GSF_NAME='GSF Car Parts';
 // Makers to ask eBay for by name, so their part numbers can be looked up at GSF, My Motor World and Demon Tweeks
 function gsfBrands(p){
+  if(isDustKit(p))return ['febi','monroe','sachs','kyb'];
   if(/brake|caliper/i.test(p))return ['febi','quinton hazell','ebc','textar','brembo','delphi','bosch'];
   if(/filter/i.test(p))return ['bosch','quinton hazell','mann','febi','blue print','mahle','k&n'];
   if(/clutch|flywheel/i.test(p))return ['luk','sachs','valeo'];
@@ -1083,6 +1084,7 @@ function sortTabs(rows,mode,part,v){
   }
   return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+(rows.some(isTop)?tab('top','Top rated'):'')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':mode==='top'?'Most sold on eBay first, from sellers with 99% or more positive feedback.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF delivery is free over £25.':''))+'</p></div>';
 }
+function isDustKit(p){return /\bdust (cover|protection)/i.test(p)&&/shock|strut/i.test(p);}
 function gsfWanted(items,part,v){
   var want={},usual=usualMark(items.filter(function(r){return r.fit==='exact';}).map(function(r){return r.title;}),v);
   items.forEach(function(r){
@@ -1259,7 +1261,7 @@ var WRONG_NOUNS = [
 ];
 var POSITION_WORDS = ['front','rear','left','right','near','off','side','upper','lower','inner','outer','o/s','n/s','genuine','new','used','x','for','fits','the','and','with'];
 // The trade has several names for the same part. Both the search and the title are put into one wording before they are compared.
-var SAME=[[/\b(suspension |shock absorber )?top (strut )?mount(ing)?s?\b|\bstrut (support )?(top )?(mount(ing)?s?|bearing)\b|\bshock absorber mount(ing)?s?\b/gi,'strut mount'],[/\b(trailing arm|axle beam|rear axle|axle) (mount(ing)? |beam )?bush(es|ings?)?\b/gi,'axle bush'],[/\b(radiator|coolant|water) (coolant )?(hose|pipe)s?\b/gi,'coolant hose'],[/\b(diesel )?particulate filter\b/gi,'dpf filter'],[/\bexhaust (rubber )?(hanger|mount(ing)?|rubber)s?( holder)?( system)?\b/gi,'exhaust mount'],[/\bsump (drain )?plug( ?(&|and|with|\+) ?washer)?\b/gi,'sump plug'],[/\bbrake booster\b/gi,'brake servo'],[/\b(turn signal|steering column|indicator) (stalk|switch|lever)( switch)?\b/gi,'indicator stalk'],[/\b(front pipe|down ?pipe|link pipe)\b/gi,'front pipe'],[/\bdoor (lock|latch) (mechanism|actuator|motor|solenoid|module|catch|latch)\b/gi,'door lock actuator'],[/\b(tailgate|boot ?lid|boot) (door )?(lock|latch|catch)\b/gi,'boot lock'],[/\b(heater |blower )?(fan )?(blower )?(motor )?(fan )?resist[oe]rs?\b/gi,'heater resistor'],[/\b(side|wing) (indicator|repeater|marker)s?( lamp| light)?s?\b|\bindicator repeater\b/gi,'siderepeater'],
+var SAME=[[/\bdust (cover|protection) (bump ?stops? )?(repair )?kits?\b|\bshock absorber (protective |dust )?(cover|cap)s?\/(rubber )?(boot|bellow)s?\b/gi,'shock absorber dust cover kit'],[/\b(suspension |shock absorber )?top (strut )?mount(ing)?s?\b|\bstrut (support )?(top )?(mount(ing)?s?|bearing)\b|\bshock absorber mount(ing)?s?\b/gi,'strut mount'],[/\b(trailing arm|axle beam|rear axle|axle) (mount(ing)? |beam )?bush(es|ings?)?\b/gi,'axle bush'],[/\b(radiator|coolant|water) (coolant )?(hose|pipe)s?\b/gi,'coolant hose'],[/\b(diesel )?particulate filter\b/gi,'dpf filter'],[/\bexhaust (rubber )?(hanger|mount(ing)?|rubber)s?( holder)?( system)?\b/gi,'exhaust mount'],[/\bsump (drain )?plug( ?(&|and|with|\+) ?washer)?\b/gi,'sump plug'],[/\bbrake booster\b/gi,'brake servo'],[/\b(turn signal|steering column|indicator) (stalk|switch|lever)( switch)?\b/gi,'indicator stalk'],[/\b(front pipe|down ?pipe|link pipe)\b/gi,'front pipe'],[/\bdoor (lock|latch) (mechanism|actuator|motor|solenoid|module|catch|latch)\b/gi,'door lock actuator'],[/\b(tailgate|boot ?lid|boot) (door )?(lock|latch|catch)\b/gi,'boot lock'],[/\b(heater |blower )?(fan )?(blower )?(motor )?(fan )?resist[oe]rs?\b/gi,'heater resistor'],[/\b(side|wing) (indicator|repeater|marker)s?( lamp| light)?s?\b|\bindicator repeater\b/gi,'siderepeater'],
   [/\b(tie|track)[ -]?rods?\b/gi,'track rod'],[/\b(stabili[sz]er|sway ?bar|anti[ -]?roll ?bar|arb)[ -]*(drop )?(links?|link rods?|rods?\/struts?)\b|\bdrop links?\b/gi,'anti roll bar link'],
   [/\b(stabili[sz]er|sway ?bar|arb)[ -]*bush/gi,'anti roll bar bush'],[/\bdrive ?shafts?\b/gi,'driveshaft'],[/\b(a\/c|ac|air[ -]?con|aircon|air conditioning)\b/gi,'air con'],
   [/\b(control|suspension|track control) arms?\b/gi,'control arm wishbone'],[/\bwishbones?\b/gi,'wishbone control arm'],[/\b(splash|dust) (shield|panel|guard|plate)s?\b|\bback ?plates?\b/gi,'backing plate'],
@@ -1484,10 +1486,10 @@ function modelNames(v){
 function titleYears(title){
   var out=[],m,now=new Date().getFullYear()+1,t=String(title||'');
   function full(y){y=parseInt(y,10);return y<100?(y>50?1900+y:2000+y):y;}
-  var re=/\b((?:19|20)\d\d)\s*(?:-|–|to|>|\/)\s*((?:19|20)\d\d|\d\d(?!\d)|on(?:wards)?|present)?/gi;
+  var re=/\b((?:19|20)\d\d)\s*(?:-|–|to\b|>|\/|\+|on(?:wards)?\b)\s*((?:19|20)\d\d|\d\d(?!\d)|on(?:wards)?|present)?/gi;
   while((m=re.exec(t)))out.push([full(m[1]),m[2]&&/\d/.test(m[2])?full(m[2]):now,!(m[2]&&/\d/.test(m[2]))]);
-  if(!out.length){re=/(?:^|\s)([012]\d)\s?(?:-|to)\s?([012]\d)?(?=\s|$|\.)/g;
-    while((m=re.exec(t)))out.push([full(m[1]),m[2]?full(m[2]):now,!m[2]]);}
+  if(!out.length){re=/(?:^|\s)([012]\d)\s?(?:-|to)\s?([012]\d|on(?:wards)?)?(?=\s|$|\.)/gi;
+    while((m=re.exec(t)))out.push([full(m[1]),/\d/.test(m[2]||'')?full(m[2]):now,!/\d/.test(m[2]||'')]);}
   return out.filter(function(r){return r[1]>=r[0]&&r[0]<=now;});
 }
 function partEnd(x){var t=normT(x),f=/ front /.test(t),r=/ rear /.test(t);return f&&!r?'Front':r&&!f?'Rear':'';}
@@ -1510,6 +1512,7 @@ function engineCheck(title,v){
 // Shapes by year. If a title names a shape of this model and none of them were on sale in the car's year, it's wrong.
 // [mark number or 0, letter, chassis codes, first year, last year]. Years overlap on purpose at changeovers.
 var SHAPES={
+ 'suzuki swift':[[3,"","rs413 rs415 rs416 ez mz fz nz",2005,2017],[4,"","fz nz",2010,2017],[4,"","",2017,2024],[5,"","az",2017,2024],[6,"","zc zd",2024,2099]],
  'renault clio':[[1,'','',1990,1998],[2,'','',1998,2006],[3,'','',2005,2013],[4,'','',2012,2020],[5,'','',2019,2099]],
  'volkswagen golf':[[3,'','',1991,1999],[4,'','',1997,2006],[5,'','',2003,2009],[6,'','',2008,2013],[7,'','',2012,2021],[8,'','',2019,2099]],
  'volkswagen polo':[[3,'','6n 6n2',1994,2002],[4,'','9n 9n3',2001,2010],[5,'','6r 6c',2009,2018],[6,'','aw aw1',2017,2099]],
@@ -1633,7 +1636,11 @@ function fitOf(title,part,v,ebayFit){
   if(!vehicleMakeOK(title,v&&v.make))return {level:'wrong'};
   var yr0=parseInt(v&&v.year,10),ys0=titleYears(title);
   if(yr0&&ys0.length&&!ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1];}))return {level:'wrong'};
-  if(ebayFit==='exact')return {level:'match',years:eng!=='unknown',text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+shortModel(v)+(eng==='unknown'?'. Check your engine size':'')};
+  if(ebayFit==='exact'){
+    // "2006 on" with no end date, on a much newer car, is often a part for the shape before
+    var fresh=ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1]&&!(r[2]&&yr0-r[0]>8);}),old=yr0&&ys0.length&&!fresh?Math.max.apply(null,ys0.map(function(r){return r[0];})):0;
+    return {level:'match',years:eng!=='unknown'&&!old,text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+shortModel(v)+(eng==='unknown'?'. Check your engine size':'')+(old?'. The title says from '+old+', so check it isn\'t for an older shape':'')};
+  }
   if(detectSearchType(part)==='partnumber')return titleHasNumber(title,part)?{level:'match',years:false,text:'Title shows part number '+part}:{level:'check',text:'eBay found this for your number, but the title doesn\'t show it. Check with the seller first'};
   if(isOilPart(part))return {level:'check',text:'Check your handbook for the right oil spec'};
   if(isUniversalPart(part))return {level:'check',text:'Check the size or spec for your car'};
