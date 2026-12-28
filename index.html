@@ -1685,7 +1685,9 @@ function isMotorbike(v){
   if(mk==='peugeot')return /speedfight|vivacity|tweet|kisbee|django|ludix|satelis|citystar|elystar|jet ?force|looxor|metropolis/.test(m);
   return false;
 }
-function shapeWarn(part){return '⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions';}
+function shapeWarn(part){
+  if(/wear sensor/i.test(part))return '⚠ Check your car has a wear sensor, then match the plug and cable to your old one';
+  return '⚠ '+(/pads?$/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions';}
 function isBrakePart(p){return isSafetyPart(p)&&/\bbrake|caliper/i.test(p);}
 // VW, Audi, Seat and Skoda numbers start with the car they were made for: 8J is the TT up to 2014, 1K the Golf Mk5.
 // eBay ticks older ones for newer cars. Pads and discs are left out because newer cars really do share them.
