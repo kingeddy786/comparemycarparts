@@ -1128,14 +1128,18 @@ function sortTabs(rows,mode,part,v){
   return '<div class="sortbar"><div class="sortb" role="group" aria-label="Sort results">'+tab('best','Best match')+(rows.some(isTop)?tab('top','Top rated'):'')+tab('cheap','Cheapest')+'</div><p>'+(mode==='best'?'Listings that name your car come first.':mode==='top'?'Most sold on eBay first, from sellers with 99% or more positive feedback.':'Lowest price first.'+(rows.some(function(r){return r.isGsf;})?' GSF delivery is free over £25.':''))+'</p></div>';
 }
 function isDustKit(p){return /\bdust (cover|protection)/i.test(p)&&/shock|strut/i.test(p);}
+function namesNoCar(title){var t=normT(title);return !VEHICLE_MAKES.some(function(m){return t.indexOf(' '+normT(m).trim()+' ')!==-1;})&&!/ (class|series|mk ?\d|golf|astra|corsa|fiesta|focus|sprinter|vito|transit) /.test(t);}
 function gsfWanted(items,part,v){
   var want={},usual=usualMark(items.filter(function(r){return r.fit==='exact';}).map(function(r){return r.title;}),v);
-  items.forEach(function(r){
-    if(r.isFeed||r.isUsed||r.fit!=='exact'||!(titleNamesModel(r.title,v)||isFilterPart(part))||!isRelevantResult(r.title||'',part))return;
+  function add(r,numbersOnly){
+    if(r.isFeed||r.isUsed||r.fit!=='exact'||!(numbersOnly?namesNoCar(r.title):titleNamesModel(r.title,v)||isFilterPart(part))||!isRelevantResult(r.title||'',part))return;
     var f=fitOf(r.title||'',part,v,r.fit);
     if(f.level!=='match'||f.doubt||oddMark(r.title,usual,v))return;
     partNumbers(r.title).forEach(function(n){(want[n]=want[n]||[]).push({title:r.title,years:f.years});});
-  });
+  }
+  items.forEach(function(r){add(r,false);});
+  // Some cars' listings only give part numbers. With eBay's own fit check behind them, those numbers will do when nothing names the car
+  if(!Object.keys(want).length)items.forEach(function(r){add(r,true);});
   return want;
 }
 function gsfRows(products,want,part){
