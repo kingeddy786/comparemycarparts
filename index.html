@@ -1432,6 +1432,7 @@ function isRelevantResult(title, partName){
   if(/expansion (tank|bottle)$/i.test(partName))title=String(title||'').replace(/ ?(&|\+|\b(and|with|inc(l|luding)?|w)\b\.?\/?) ?(a |new |level )?(caps?|lid|sensor)\b/gi,' ');
   // sellers call a mirror cover a "cover cap", "casing" or "housing"
   if(/mirror cover$/i.test(partName)&&/\bcovers?\b/i.test(title||''))title=String(title).replace(/\b(caps?|cases?|casings?|housings?)\b/gi,' ');
+  if(/^clutch release bearing$/i.test(partName)&&/\bclutch (kit|set)\b|\b[23] ?(pc|piece)\b/i.test(title||''))return false;
   if(/^heater blower motor$/i.test(partName)&&/\blhd\b|resist/i.test(title||''))return false;
   if(/\bbush(es)?$/i.test(partName)){
     // "Control Arm Bush ... Mounting" is still a bush; a rear trailing arm bush is a different part
