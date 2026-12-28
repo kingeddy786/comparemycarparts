@@ -166,9 +166,7 @@ async function go(){
   if(byNumber)v={make:'',model:'',year:'',raw:{}};
   note(byNumber?'Looking up part number '+esc(part)+'…':'Checking live prices for your '+esc(name)+'…');
   try{
-    var r=await fetch(WORKER_URL+'/ebay?part='+encodeURIComponent(byNumber?part.split(' ').join(''):askFor(part))+'&vehicle='+encodeURIComponent(byNumber||skipCar(part)?'':name)+'&type='+(byNumber?'partnumber':'name')+(hasBits(part)?'&more=1':'')+(byNumber||isUniversalPart(part)?'':'&top=1&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))));
-    if(!r.ok)throw 0;
-    var d=await r.json();if(me!==run)return;
+    var d=await askEbay(WORKER_URL+'/ebay?part='+encodeURIComponent(byNumber?part.split(' ').join(''):askFor(part))+'&vehicle='+encodeURIComponent(byNumber||skipCar(part)?'':name)+'&type='+(byNumber?'partnumber':'name')+(hasBits(part)?'&more=1':'')+(byNumber||isUniversalPart(part)?'':'&top=1&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', '))),part);if(me!==run)return;
     var numberSeen=byNumber&&(d.items||[]).some(function(x){return !x.isUsed&&titleHasNumber(x.title,part);});
     var rows=(d.items||[]).filter(function(x){if(byNumber)return !x.isUsed&&(titleHasNumber(x.title,part)||!numberSeen)&&/^https:\/\/www\.ebay\./.test(x.url);if(x.isUsed||(x.fit!=='exact'&&!skipCar(part))||!(isRelevantResult(x.title,part)||isNamedKit(x.title,part,v,x.fit)))return false;x._f=fitOf(x.title,part,v,x.fit);return (x._f.level==='match'||(skipCar(part)&&x._f.level!=='wrong'))&&/^https:\/\/www\.ebay\./.test(x.url);});
     rows.sort(function(a,b){return a.totalPrice-b.totalPrice;});

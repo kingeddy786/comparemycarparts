@@ -1244,8 +1244,7 @@ async function fetchResults(part){
   var ebayItems=[];
   var feedItems=[];
   try{
-    var r=await fetch(ebayUrl);
-    var d=await r.json();
+    var d=await askEbay(ebayUrl,part);
     if(d&&d.items)ebayItems=d.items;
     if(d&&d.fitTitles)fitTitles=d.fitTitles;
   }catch(e){}
@@ -1343,6 +1342,17 @@ function askFor(part){
   if(/\bwishbone bush(es)?$/i.test(q))return q.replace(/wishbone bush(es)?$/i,'Control Arm Bush');
   if(/^expansion (tank|bottle)$/i.test(q))return 'Coolant Expansion Tank';
   return ASK[q.toLowerCase()]||part;
+}
+// Sellers and shops use two names for these, so both are searched and joined together
+var TWO_NAMES=/^(clutch release bearing|heater matrix|heater blower motor|boot struts|catalytic converter)$/i;
+async function askEbay(url,part){
+  function get(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json();});}
+  if(!TWO_NAMES.test(String(part).trim())||/type=partnumber/.test(url))return get(url);
+  var both=await Promise.all([url,url.replace('part='+encodeURIComponent(askFor(part)),'part='+encodeURIComponent(part))].map(function(u){return get(u).catch(function(){return null;});}));
+  if(!both[0]&&!both[1])throw 0;
+  var seen={},d=both[0]||both[1],items=[],titles=[];
+  both.forEach(function(b){if(!b)return;(b.items||[]).forEach(function(x){var id=(String(x.url).match(/\/itm\/(?:[^\/?]+\/)?(\d+)/)||[])[1]||x.url;if(seen[id])return;seen[id]=1;items.push(x);});titles=titles.concat(b.fitTitles||[]);});
+  d.items=items;d.fitTitles=titles;return d;
 }
 // Fluids and bulbs go by type, not by car, so they are searched without the car
 function skipCar(part){return isListedPart(part)&&isUniversalPart(part)&&!isOilPart(part);}
