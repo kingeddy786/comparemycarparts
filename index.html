@@ -1100,6 +1100,7 @@ function gsfRows(products,want,part){
       return b&&(t.indexOf(' '+b+' ')!==-1||t.indexOf(' '+b.split(' ')[0]+' ')!==-1);
     })[0];
     if(!src)return null;
+    if(/water pump/i.test(part)&&!/belt|kit/i.test(part)&&/\bbelt\b/i.test(g.name))return null; // a belt kit with a pump in it costs far more
     if(/(fitting|repair|accessory|mounting) (kit|set)/i.test(g.name)&&!/fitting|repair|accessory|mounting/i.test(part))return null;
     var ge=partEnd(g.name),se=partEnd(src.title);
     if((pe&&ge&&pe!==ge)||(se&&ge&&se!==ge)||!isRelevantResult(g.name,part))return null;
