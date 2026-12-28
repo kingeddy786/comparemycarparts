@@ -1091,6 +1091,7 @@ function orderRows(rows,mode,part,v){
 }
 function sortTabs(rows,mode,part,v){
   rows=rows.filter(function(r){return !r.kitPart;});
+  if(!rows.some(function(r){return r.fit==='match';}))return ''; // nothing matched the car, so nothing is a "best match"
   if(rows.length<2||!canSort(part))return '';
   function tab(m,name){
     var r=orderRows(rows,m,part,v)[0],shop=(r.sup&&r.sup.n)||'eBay';
@@ -1774,6 +1775,7 @@ function showResults(v,part,data){
     // partner shop parts that don't name this car (carburettor kits, motorbike filters) are not worth showing
     if(r.isFeed&&!isTrade(r)&&r._fit.level==='check'&&!isUniversalPart(part)&&!isOilPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     if(!isTrade(r)&&isClutchPart(part)&&isAutomatic(v)&&!titleNamesModel(r.title||'',v)){hiddenCount++;return false;}
+    if(r._fit.level==='check'&&/\buniversal\b/i.test(r.title||'')&&isListedPart(part)&&!/universal/i.test(part)&&!isUniversalPart(part)&&!isOilPart(part)&&!isTyreSearch(part)){hiddenCount++;return false;}
     if(r._fit.level==='check'&&isSafetyPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     return true;
   });

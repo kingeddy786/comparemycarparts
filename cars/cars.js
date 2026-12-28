@@ -235,6 +235,7 @@ function orderRows(rows,mode,part,v){
 }
 function sortTabs(rows,mode,part,v){
   rows=rows.filter(function(r){return !r.kitPart;});
+  if(!rows.some(function(r){return r.fit==='match';}))return ''; // nothing matched the car, so nothing is a "best match"
   if(rows.length<2||!canSort(part))return '';
   function tab(m,name){
     var r=orderRows(rows,m,part,v)[0],shop=(r.sup&&r.sup.n)||'eBay';
