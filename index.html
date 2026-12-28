@@ -148,6 +148,7 @@ nav{background:var(--bl);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px
 .sortt span{display:block;font-weight:800;font-size:.84rem;}
 .sortt b{font-weight:900;font-size:1.08rem;}
 .sortt i{font-style:normal;font-weight:700;font-size:.74rem;margin-left:5px;display:inline-block;}
+.collectnote a{color:#003DA5;text-decoration:underline;}
 .collectnote{font-family:'Nunito',sans-serif;font-weight:700;font-size:.8rem;line-height:1.35;color:#0A2A66;margin-top:5px;text-align:left;}
 .soldby{font-family:'Nunito',sans-serif;font-weight:800;font-size:.8rem;line-height:1.35;color:#0A2A66;margin-top:4px;text-align:left;}
 .sortt em{display:flex;align-items:center;justify-content:center;height:34px;margin-top:6px;background:#fff;border-radius:7px;font-style:normal;font-weight:800;font-size:.8rem;color:var(--dk);overflow:hidden;}
@@ -1012,7 +1013,11 @@ function isSingleShock(title,part){
 // GSF: free Click & Collect from its stores, and free UK mainland delivery on orders over £25 (gsfcarparts.com/branches).
 // We only know GSF has the part, not which store, so people are told to check their store first.
 var COLLECT_NOTE='Free Click & Collect from GSF stores. Check your store has it before you go';
-function canCollect(r){return !!r.isGsf&&!!r.inStock;}
+// My Motor World collects from selected stores only, and asks people to wait for a message first
+var MMW_STORES='https://www.awin1.com/cread.php?awinmid=47487&awinaffid=2851027&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.com/stores');
+function isMmw(r){return !!r.isShop&&((r.sup&&r.sup.n)||r.supplier)==='My Motor World';}
+function canCollect(r){return (!!r.isGsf||isMmw(r))&&!!r.inStock;}
+function collectNote(r){return isMmw(r)?'Free Click &amp; Collect from selected stores in England and Wales. Wait for their ready message before you go. <a href="'+esc(MMW_STORES)+'" target="_blank" rel="sponsored noopener">Find a store</a>':esc(COLLECT_NOTE);}
 function gsfDelivery(price){return Number(price)>25?'Free delivery over £25':'Delivery extra under £25';}
 function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
 function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:'';}
@@ -1751,7 +1756,7 @@ function makeRow(opts){
   if(opts.price){
     // the big price includes delivery, so it matches the buttons at the top
     var del=parseFloat(opts.delCost)||0,total=parseFloat(opts.price)+del;
-    priceHtml='<div class="c-price'+(opts.isBest?' best':'')+'">£'+total.toFixed(2)+'</div><div class="c-price-sub">'+(opts.isGsf?gsfDelivery(total):opts.delCost===undefined?'Delivery is extra, check site':del?'Includes £'+del.toFixed(2)+' delivery':'Free delivery')+'</div>';
+    priceHtml='<div class="c-price'+(opts.isBest?' best':'')+'">£'+total.toFixed(2)+'</div><div class="c-price-sub">'+(opts.pickUp?'Free to collect':opts.isGsf?gsfDelivery(total):opts.delCost===undefined?'Delivery is extra, check site':del?'Includes £'+del.toFixed(2)+' delivery':'Free delivery')+'</div>';
   } else {priceHtml='<div class="c-price" style="color:var(--mg);font-size:.78rem;">See site</div>';}
   var html='<div class="crow'+(opts.isBest?' best':'')+(opts.price?'':' clink')+'">';
   html+='<div><div class="c-sup-ico">'+logoHtml+'</div>'+(LOGOS[opts.sup.n]&&opts.sup.n!==GSF_NAME?'<div class="c-sup-name">'+opts.sup.n+'</div>':'')+'</div>';
@@ -1766,7 +1771,7 @@ function makeRow(opts){
   if(!opts.isBike&&(isTrade(opts)?isSafetyPart(opts.part):opts.isLive&&isBrakePart(opts.part)))html+='<div class="fit check">'+shapeWarn(opts.part)+'</div>';
   if(opts.isLive&&unitNote(opts.partTitle,opts.part))html+='<div class="fit check">⚠ '+unitNote(opts.partTitle,opts.part)+'</div>';
   if(opts.typeNote)html+='<div class="fit check">⚠ '+TYPE_NOTE+'</div>';
-  if(opts.isLive&&canCollect(opts))html+='<div class="collectnote">'+esc(COLLECT_NOTE)+'</div>';
+  if(opts.isLive&&canCollect(opts))html+='<div class="collectnote">'+collectNote(opts)+'</div>';
   if(badges)html+='<div class="chips">'+badges+'</div>';
   html+='</div>';
   html+='<div>'+priceHtml+'</div>';
@@ -1843,7 +1848,8 @@ function renderResults(part,v){
   var sides=sideBar(ebayRows.map(function(r){return r.title;}),currentSide,part),anySide=ebayRows.length;
   if(sides&&currentSide)ebayRows=ebayRows.filter(function(r){return onSide(r.title,currentSide);});
   ebayRows.forEach(function(r){
-    liveRows.push({sup:{n:r.supplier||'eBay'},isLive:true,part:part,partTitle:r.title,price:r.price,delCost:r.deliveryCost,seller:r.seller,url:r.url,isUsed:r.isUsed,isFeed:r.isFeed,isGsf:r.isGsf,isShop:r.isShop,kitPart:r.kitPart,kitMore:r.kitMore,gsfRank:r.gsfRank,typeNote:r.gsfTypes>1,inStock:r.inStock,info:r.info,img:/^https:\/\//.test(r.image||'')?r.image:'',fit:r._fit&&r._fit.level,fitText:r._fit&&r._fit.text,fitYears:!!(r._fit&&r._fit.years),pos:partEnd(r.title),totalPrice:parseFloat(r.totalPrice||r.price)});
+    var pickUp=currentFilter==='collect'&&isMmw(r);
+    liveRows.push({pickUp:pickUp,sup:{n:r.supplier||'eBay'},isLive:true,part:part,partTitle:r.title,price:r.price,delCost:pickUp?undefined:r.deliveryCost,seller:r.seller,url:r.url,isUsed:r.isUsed,isFeed:r.isFeed,isGsf:r.isGsf,isShop:r.isShop,kitPart:r.kitPart,kitMore:r.kitMore,gsfRank:r.gsfRank,typeNote:r.gsfTypes>1,inStock:r.inStock,info:r.info,img:/^https:\/\//.test(r.image||'')?r.image:'',fit:r._fit&&r._fit.level,fitText:r._fit&&r._fit.text,fitYears:!!(r._fit&&r._fit.years),pos:partEnd(r.title),totalPrice:parseFloat(pickUp?r.price:r.totalPrice||r.price)});
   });
   // number, tyre and oil searches have no "best match", so they stay cheapest first with new before used
   function oldOrder(a,b){return a.fit!==b.fit?(a.fit==='match'?-1:1):a.isUsed!==b.isUsed?(a.isUsed?1:-1):rowCost(a,part)-rowCost(b,part);}
