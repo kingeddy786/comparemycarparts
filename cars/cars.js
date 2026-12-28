@@ -237,7 +237,7 @@ function gsfRows(products,want,part){
   return products.map(function(g){
     if(!(g.price>=1)||seen[g.mpn])return null;
     var brand=normT(g.brand),src=(want[g.matched]||[]).filter(function(s){
-      var t=normT(s.title).replace(/ blue print /g,' blueprint '),b=brand.trim(); // GSF writes Blueprint, sellers write Blue Print
+      var t=normT(s.title).replace(/ blue print /g,' blueprint ').replace(/ qh /g,' quinton hazell '),b=brand.trim(); // GSF writes Blueprint, sellers write Blue Print
       return b&&(t.indexOf(' '+b+' ')!==-1||t.indexOf(' '+b.split(' ')[0]+' ')!==-1);
     })[0];
     if(!src)return null;
@@ -245,7 +245,7 @@ function gsfRows(products,want,part){
     var ge=partEnd(g.name),se=partEnd(src.title);
     if((pe&&ge&&pe!==ge)||(se&&ge&&se!==ge)||!isRelevantResult(g.name,part))return null;
     seen[g.mpn]=1;
-    return {title:g.name.replace(/\s*\|\s*GSF Car Parts\s*$/i,'')+(normT(g.name).indexOf(normT(g.matched))===-1?' - '+g.matched:''),price:Number(g.price).toFixed(2),totalPrice:Number(g.price).toFixed(2),url:g.deep_link,seller:'',supplier:GSF_NAME,isUsed:false,isFeed:true,isGsf:true,gsfYears:src.years,gsfNo:g.matched,image:g.image_url||'',inStock:g.in_stock==1};
+    return {title:g.name.replace(/\s*\|\s*GSF Car Parts\s*$/i,'')+(normT(g.name).indexOf(normT(g.matched))===-1?' - '+g.matched:''),price:Number(g.price).toFixed(2),totalPrice:Number(g.price).toFixed(2),url:g.deep_link,seller:'',supplier:GSF_NAME,isUsed:false,isFeed:true,isGsf:true,gsfYears:src.years,gsfNo:g.matched,ebayTitle:src.title,del:g.delivery_cost,image:g.image_url||'',inStock:g.in_stock==1};
   }).filter(Boolean);
 }
 async function fetchGsfOil(part){
@@ -297,6 +297,36 @@ async function fetchGsf(part,v,mainItems){
     return gsfRows(out,want,part).sort(function(x,y){return (y.inStock-x.inStock)||(x.price-y.price);}).slice(0,6);
   }catch(e){return [];}
 }
+// My Motor World and Demon Tweeks: the same rule as GSF. A part only shows when its maker and number match an eBay listing for this car.
+function isTrade(r){return !!(r.isGsf||r.isShop);}
+function shopDelivery(shop,price,del){return shop==='My Motor World'?(price>45?0:3.95):Number(del)||0;}
+function shopRow(r,shop){
+  var side=mirrorSide(r.ebayTitle||''),add=[],cost=shopDelivery(shop,Number(r.price),r.del);
+  // these shops rarely say front, rear, left or right, so take it from the eBay listing with the same number
+  if(r.ebayTitle&&!partEnd(r.title)&&partEnd(r.ebayTitle))add.push(partEnd(r.ebayTitle));
+  if(r.ebayTitle&&side&&side!=='Both'&&!mirrorSide(r.title))add.push(side);
+  if(add.length)r.title+=' - '+add.join(' ');
+  r.supplier=shop;r.isGsf=false;r.isShop=true;r.deliveryCost=cost.toFixed(2);r.totalPrice=(Number(r.price)+cost).toFixed(2);
+  return r;
+}
+async function fetchShops(part,v,mainItems){
+  try{
+    if(isServiceKit(part)||isOilPart(part)||isTyreSearch(part)||isUniversalPart(part))return [];
+    var byNumber=detectSearchType(part)==='partnumber',want=byNumber?{}:gsfWanted(mainItems,part,v),nums=byNumber?[plainNumber(part)]:Object.keys(want).slice(0,270),packs=[],by={},out=[];
+    for(var i=0;i<nums.length;i+=90)packs.push(nums.slice(i,i+90));
+    (await Promise.all(packs.map(function(p){return fetch(FEEDS_URL+'/api/shops?mpn='+encodeURIComponent(p.join(','))).then(function(r){return r.json();}).catch(function(){return {};});}))).forEach(function(d){
+      (d.products||[]).forEach(function(g){if(g.in_stock!=1||!(g.price>=1)||!/^https:\/\/www\.awin1\.com\//.test(g.deep_link||''))return;g.mpn=g.deep_link;(by[g.shop]=by[g.shop]||[]).push(g);});
+    });
+    var types=!byNumber&&isFilterPart(part)?filterTypes(mainItems,part,v):null;
+    Object.keys(by).forEach(function(shop){
+      var rows=byNumber?by[shop].map(function(g){return {title:g.name+(titleHasNumber(g.name,g.matched)?'':' - '+g.matched),price:Number(g.price).toFixed(2),url:g.deep_link,seller:'',isUsed:false,isFeed:true,isNumber:true,gsfNo:g.matched,del:g.delivery_cost,image:g.image_url||'',inStock:true};}):gsfRows(by[shop],want,part);
+      if(types){rows=gsfByType(rows,types);rows.forEach(function(r){delete r.gsfRank;delete r.typeLead;});}
+      out=out.concat(rows.map(function(r){return shopRow(r,shop);}).sort(function(x,y){return x.totalPrice-y.totalPrice;}).slice(0,6));
+    });
+    return out;
+  }catch(e){return [];}
+}
+async function fetchTrade(part,v,mainItems){var g=await Promise.all([fetchGsf(part,v,mainItems),fetchShops(part,v,mainItems)]);return g[0].concat(g[1]);}
 var CATALOG = [
   {k:'brakes',n:'Brakes',t:'Brakes',i:'🛑',g:[
     ['Pads and discs',['Front Brake Pads','Rear Brake Pads','Front Brake Discs','Rear Brake Discs','Brake Pad Wear Sensor','Brake Pad Fitting Kit','Brake Backing Plate']],
@@ -813,7 +843,7 @@ var ALL_SUPS = [
   {n:'Amazon', type:'marketplace', url:function(p,v){return 'https://www.amazon.co.uk/s?k='+encodeURIComponent(p+' '+v)+'&tag='+AFF.amazon;}},
   {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=6538&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p));}},
   {n:'Norfolk Prestige Car Parts UK', type:'retailer', prestige:true, url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=63604&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.norfolkprestigecarparts.co.uk/search?q='+encodeURIComponent(p));}},
-  {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.co.uk/search?q='+encodeURIComponent(p));}},
+  {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.com/catalogsearch/result/?q='+encodeURIComponent(p));}},
   {n:'mytyres.co.uk', type:'specialty', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=4118&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mytyres.co.uk/cgi-bin/rshop.pl?fns=search&w='+encodeURIComponent(p));}}
 ];
 var ALL_SUPS = [
@@ -829,7 +859,7 @@ var ALL_SUPS = [
   {n:'Amazon', type:'marketplace', url:function(p,v){return 'https://www.amazon.co.uk/s?k='+encodeURIComponent(p+' '+v)+'&tag='+AFF.amazon;}},
   {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=6538&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p));}},
   {n:'Norfolk Prestige Car Parts UK', type:'retailer', prestige:true, url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=63604&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.norfolkprestigecarparts.co.uk/search?q='+encodeURIComponent(p));}},
-  {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.co.uk/search?q='+encodeURIComponent(p));}},
+  {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.com/catalogsearch/result/?q='+encodeURIComponent(p));}},
   {n:'mytyres.co.uk', type:'specialty', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=4118&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mytyres.co.uk/cgi-bin/rshop.pl?fns=search&w='+encodeURIComponent(p));}}
 ];
 var PRESTIGE_MAKES=['Bentley','Ferrari','Lamborghini','Rolls-Royce','Rolls Royce','Maserati','Aston Martin','McLaren','Porsche','Range Rover','Land Rover','Jaguar','Lotus','Lexus','Tesla','Audi','BMW','Mercedes','Mercedes-Benz'];
@@ -906,7 +936,7 @@ async function go(){
     var rows=(d.items||[]).filter(function(x){if(byNumber)return !x.isUsed&&(titleHasNumber(x.title,part)||!numberSeen)&&/^https:\/\/www\.ebay\./.test(x.url);if(x.isUsed||(x.fit!=='exact'&&!skipCar(part))||!(isRelevantResult(x.title,part)||isNamedKit(x.title,part,v,x.fit)))return false;x._f=fitOf(x.title,part,v,x.fit);return (x._f.level==='match'||(skipCar(part)&&x._f.level!=='wrong'))&&/^https:\/\/www\.ebay\./.test(x.url);});
     rows.sort(function(a,b){return a.totalPrice-b.totalPrice;});
     // GSF: same maker and part number as an eBay listing for this car (rules shared with index.html)
-    var gsf=await fetchGsf(part,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})));if(me!==run)return;
+    var gsf=await fetchTrade(part,v,(d.items||[]).concat((d.fitTitles||[]).map(function(t){return {title:t,fit:'exact'};})));if(me!==run)return;
     if(gsf.length){
       rows=rows.concat(gsf).sort(function(a,b){return a.totalPrice-b.totalPrice;});
       rows=rows.filter(function(x){return !x.kitPart;}).concat(gsf.filter(function(x){return x.kitPart&&!x.kitMore;}),gsf.filter(function(x){return x.kitMore;})); // full kits first, then single filters
@@ -914,11 +944,11 @@ async function go(){
       rows=rows.map(function(x){return x.gsfRank!==undefined&&!x.kitPart?rk.shift():x;});
     }
     redraw=function(){
-    var cards=rows.map(function(x){return {fit:'match',fitYears:!!(x.isGsf?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,sup:{n:x.isGsf?GSF_NAME:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,info:x.info,row:x};});
+    var cards=rows.map(function(x){return {fit:'match',fitYears:!!(isTrade(x)?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,isShop:x.isShop,sup:{n:x.isGsf?GSF_NAME:x.isShop?x.supplier:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,info:x.info,row:x};});
     var sides=sideBar(cards.map(function(c){return c.partTitle;}),side,part);if(sides&&side)cards=cards.filter(function(c){return onSide(c.partTitle,side);});
     var tabs=sides+(sides&&side&&!cards.length?'<p class="note">We couldn\'t find one for the '+side.toLowerCase()+' side. Tap All, or try the shops.</p>':'')+sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
     if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
-    ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty')return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
+    ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty'||cards.some(function(c){return c.isLive&&c.sup.n===q.n;}))return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
     var groups=shopGroups(cards),bar=shopBar(groups);
     if(!rows.length&&byNumber){note('We couldn\'t find part number '+esc(part)+' on eBay or at GSF. Check the number, or try the shops below.');out.innerHTML+=bar;return;}
     if(!rows.length){note('We couldn\'t find a '+esc(part.toLowerCase())+' listing that clearly matches a '+esc(name)+'. <a href="/?part='+encodeURIComponent(part)+'">Try with your reg</a>, or try the shops below.');out.innerHTML+=bar;return;}
@@ -931,6 +961,7 @@ async function go(){
     function rowHtml(c){
       var x=c.row,h='';
       if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'GSF lists this under part number '+esc(x.gsfNo):(x.kitPart?esc(x.kitPart)+' only, not a full kit. ':'')+'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+(unitNote(x.title,part)?'<div class="w">⚠ '+unitNote(x.title,part)+'</div>':'')+(x.gsfTypes>1?'<div class="w">⚠ '+TYPE_NOTE+'</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div>'+(canCollect(x)?'<div class="collectnote">'+esc(COLLECT_NOTE)+'</div>':'')+'<div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+gsfDelivery(x.totalPrice)+'</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return h;}
+      if(x.isShop){var sh=esc(x.supplier);return '<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?sh+' lists this under part number '+esc(x.gsfNo):'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+(unitNote(x.title,part)?'<div class="w">⚠ '+unitNote(x.title,part)+'</div>':'')+(x.gsfTypes>1?'<div class="w">⚠ '+TYPE_NOTE+'</div>':'')+'<div class="s">Sold by '+sh+'. In stock. Price updated daily</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(Number(x.deliveryCost)?'including £'+x.deliveryCost+' delivery':'Free delivery')+'</div></div><a class="btn" data-s="'+sh+'" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at '+sh+'</a></div></div></div>';}
       h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div>'+(!byNumber&&isServiceKit(part)&&kitOilTypes>1?'<div class="w">⚠ '+KIT_NOTE+'</div>':'<div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div>')+(infoText(x.info)?'<div class="soldby">'+esc(infoText(x.info))+'</div>':'')+'<div class="s">eBay seller: '+esc(x.seller)+(x.inStock?'. In stock':'')+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+(unitNote(x.title,part)?'. '+unitNote(x.title,part):'')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
       return h;
     }

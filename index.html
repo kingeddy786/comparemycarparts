@@ -667,7 +667,7 @@ var ALL_SUPS = [
   {n:'Amazon', type:'marketplace', url:function(p,v){return 'https://www.amazon.co.uk/s?k='+encodeURIComponent(p+' '+v)+'&tag='+AFF.amazon;}},
   {n:'Demon Tweeks', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=6538&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.demon-tweeks.com/uk/search/?text='+encodeURIComponent(p));}},
   {n:'Norfolk Prestige Car Parts UK', type:'retailer', prestige:true, url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=63604&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.norfolkprestigecarparts.co.uk/search?q='+encodeURIComponent(p));}},
-  {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.co.uk/search?q='+encodeURIComponent(p));}},
+  {n:'My Motor World', type:'retailer', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=47487&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mymotorworld.com/catalogsearch/result/?q='+encodeURIComponent(p));}},
   {n:'mytyres.co.uk', type:'specialty', url:function(p,v){return 'https://www.awin1.com/cread.php?awinmid=4118&awinaffid='+AFF.awin+'&clickref=cmcp&p='+encodeURIComponent('https://www.mytyres.co.uk/cgi-bin/rshop.pl?fns=search&w='+encodeURIComponent(p));}}
 ];
 var SUP_INFO = {
@@ -1095,7 +1095,7 @@ function gsfRows(products,want,part){
   return products.map(function(g){
     if(!(g.price>=1)||seen[g.mpn])return null;
     var brand=normT(g.brand),src=(want[g.matched]||[]).filter(function(s){
-      var t=normT(s.title).replace(/ blue print /g,' blueprint '),b=brand.trim(); // GSF writes Blueprint, sellers write Blue Print
+      var t=normT(s.title).replace(/ blue print /g,' blueprint ').replace(/ qh /g,' quinton hazell '),b=brand.trim(); // GSF writes Blueprint, sellers write Blue Print
       return b&&(t.indexOf(' '+b+' ')!==-1||t.indexOf(' '+b.split(' ')[0]+' ')!==-1);
     })[0];
     if(!src)return null;
@@ -1103,7 +1103,7 @@ function gsfRows(products,want,part){
     var ge=partEnd(g.name),se=partEnd(src.title);
     if((pe&&ge&&pe!==ge)||(se&&ge&&se!==ge)||!isRelevantResult(g.name,part))return null;
     seen[g.mpn]=1;
-    return {title:g.name.replace(/\s*\|\s*GSF Car Parts\s*$/i,'')+(normT(g.name).indexOf(normT(g.matched))===-1?' - '+g.matched:''),price:Number(g.price).toFixed(2),totalPrice:Number(g.price).toFixed(2),url:g.deep_link,seller:'',supplier:GSF_NAME,isUsed:false,isFeed:true,isGsf:true,gsfYears:src.years,gsfNo:g.matched,image:g.image_url||'',inStock:g.in_stock==1};
+    return {title:g.name.replace(/\s*\|\s*GSF Car Parts\s*$/i,'')+(normT(g.name).indexOf(normT(g.matched))===-1?' - '+g.matched:''),price:Number(g.price).toFixed(2),totalPrice:Number(g.price).toFixed(2),url:g.deep_link,seller:'',supplier:GSF_NAME,isUsed:false,isFeed:true,isGsf:true,gsfYears:src.years,gsfNo:g.matched,ebayTitle:src.title,del:g.delivery_cost,image:g.image_url||'',inStock:g.in_stock==1};
   }).filter(Boolean);
 }
 async function fetchGsfOil(part){
@@ -1155,6 +1155,36 @@ async function fetchGsf(part,v,mainItems){
     return gsfRows(out,want,part).sort(function(x,y){return (y.inStock-x.inStock)||(x.price-y.price);}).slice(0,6);
   }catch(e){return [];}
 }
+// My Motor World and Demon Tweeks: the same rule as GSF. A part only shows when its maker and number match an eBay listing for this car.
+function isTrade(r){return !!(r.isGsf||r.isShop);}
+function shopDelivery(shop,price,del){return shop==='My Motor World'?(price>45?0:3.95):Number(del)||0;}
+function shopRow(r,shop){
+  var side=mirrorSide(r.ebayTitle||''),add=[],cost=shopDelivery(shop,Number(r.price),r.del);
+  // these shops rarely say front, rear, left or right, so take it from the eBay listing with the same number
+  if(r.ebayTitle&&!partEnd(r.title)&&partEnd(r.ebayTitle))add.push(partEnd(r.ebayTitle));
+  if(r.ebayTitle&&side&&side!=='Both'&&!mirrorSide(r.title))add.push(side);
+  if(add.length)r.title+=' - '+add.join(' ');
+  r.supplier=shop;r.isGsf=false;r.isShop=true;r.deliveryCost=cost.toFixed(2);r.totalPrice=(Number(r.price)+cost).toFixed(2);
+  return r;
+}
+async function fetchShops(part,v,mainItems){
+  try{
+    if(isServiceKit(part)||isOilPart(part)||isTyreSearch(part)||isUniversalPart(part))return [];
+    var byNumber=detectSearchType(part)==='partnumber',want=byNumber?{}:gsfWanted(mainItems,part,v),nums=byNumber?[plainNumber(part)]:Object.keys(want).slice(0,270),packs=[],by={},out=[];
+    for(var i=0;i<nums.length;i+=90)packs.push(nums.slice(i,i+90));
+    (await Promise.all(packs.map(function(p){return fetch(FEEDS_URL+'/api/shops?mpn='+encodeURIComponent(p.join(','))).then(function(r){return r.json();}).catch(function(){return {};});}))).forEach(function(d){
+      (d.products||[]).forEach(function(g){if(g.in_stock!=1||!(g.price>=1)||!/^https:\/\/www\.awin1\.com\//.test(g.deep_link||''))return;g.mpn=g.deep_link;(by[g.shop]=by[g.shop]||[]).push(g);});
+    });
+    var types=!byNumber&&isFilterPart(part)?filterTypes(mainItems,part,v):null;
+    Object.keys(by).forEach(function(shop){
+      var rows=byNumber?by[shop].map(function(g){return {title:g.name+(titleHasNumber(g.name,g.matched)?'':' - '+g.matched),price:Number(g.price).toFixed(2),url:g.deep_link,seller:'',isUsed:false,isFeed:true,isNumber:true,gsfNo:g.matched,del:g.delivery_cost,image:g.image_url||'',inStock:true};}):gsfRows(by[shop],want,part);
+      if(types){rows=gsfByType(rows,types);rows.forEach(function(r){delete r.gsfRank;delete r.typeLead;});}
+      out=out.concat(rows.map(function(r){return shopRow(r,shop);}).sort(function(x,y){return x.totalPrice-y.totalPrice;}).slice(0,6));
+    });
+    return out;
+  }catch(e){return [];}
+}
+async function fetchTrade(part,v,mainItems){var g=await Promise.all([fetchGsf(part,v,mainItems),fetchShops(part,v,mainItems)]);return g[0].concat(g[1]);}
 async function fetchResults(part){
   var searchType=detectSearchType(part);
   var ebayUrl=WORKER_URL+'/ebay?part='+encodeURIComponent(searchType==='partnumber'?part.replace(/\s+/g,''):askFor(part))+'&vehicle='+encodeURIComponent(searchType==='partnumber'||skipCar(part)?'':theCar().name)+'&type='+searchType+(hasBits(part)?'&more=1':'')+(searchType==='partnumber'||isUniversalPart(part)?'':'&top=1&brands='+encodeURIComponent(gsfBrands(part)[0]+'|'+gsfBrands(part).slice(1).join(', ')));
@@ -1174,7 +1204,7 @@ async function fetchResults(part){
     if(d&&d.items)ebayItems=d.items;
     if(d&&d.fitTitles)fitTitles=d.fitTitles;
   }catch(e){}
-  var gsfPromise=fetchGsf(part,theCar(),ebayItems.concat(fitTitles.map(function(t){return {title:t,fit:'exact'};})));
+  var gsfPromise=fetchTrade(part,theCar(),ebayItems.concat(fitTitles.map(function(t){return {title:t,fit:'exact'};})));
   try{
     var rf=await fetch(feedsUrl);
     var df=await rf.json();
@@ -1645,7 +1675,7 @@ function showResults(v,part,data){
   var rawItems=(data&&data.items)?data.items:[];
   var seen={};
   hiddenCount=0;
-  var byNumber=detectSearchType(part)==='partnumber',numberSeen=byNumber&&rawItems.some(function(r){return !r.isGsf&&titleHasNumber(r.title,part);});
+  var byNumber=detectSearchType(part)==='partnumber',numberSeen=byNumber&&rawItems.some(function(r){return !isTrade(r)&&titleHasNumber(r.title,part);});
   var tyre=isTyreSearch(part);
   allRows=rawItems.filter(function(r){
     var key=(r.title||'').toLowerCase().trim()+'|'+(r.seller||'').toLowerCase().trim()+'|'+(r.price||'');
@@ -1660,7 +1690,7 @@ function showResults(v,part,data){
     // number searches: listings that show the number; if none do, the shop's own matches, clearly labelled
     if(byNumber){if(!r.isNumber&&!titleHasNumber(r.title,part)&&(numberSeen||r.isFeed))return false;}
     else if(!r.kitPart&&!isRelevantResult(r.title||'',part)&&!isNamedKit(r.title||'',part,v,r.fit)) return false;
-    r._fit=r.isNumber?{level:'match',years:false,text:'GSF lists this under part number '+r.gsfNo}:r.isGsf&&!r.isOil?{level:'match',years:false,text:(r.kitPart?r.kitPart+' only, not a full kit. ':'')+'Part '+r.gsfNo+' is listed on eBay for your '+[v.year,v.make].join(' ')+' '+shortModel(v)+(isEnginePart(part)&&!r.gsfYears&&!(r.gsfTypes>1)?'. Check your engine size':'')}:fitOf(r.title||'',part,v,r.fit);
+    r._fit=r.isNumber?{level:'match',years:false,text:(r.isShop?r.supplier+' lists':'GSF lists')+' this under part number '+r.gsfNo}:isTrade(r)&&!r.isOil?{level:'match',years:false,text:(r.kitPart?r.kitPart+' only, not a full kit. ':'')+'Part '+r.gsfNo+' is listed on eBay for your '+[v.year,v.make].join(' ')+' '+shortModel(v)+(isEnginePart(part)&&!r.gsfYears&&!(r.gsfTypes>1)?'. Check your engine size':'')}:fitOf(r.title||'',part,v,r.fit);
     if(r.isUsed&&!byNumber&&r._fit.level==='match'){
       if(usedWrongYear(r.title,v))r._fit={level:'wrong'};
       else if(!titleNamesModel(r.title||'',v))r._fit={level:'check',years:false,text:'Used part from another model. Check the part number before you buy'};
@@ -1669,15 +1699,15 @@ function showResults(v,part,data){
     if(r.isUsed&&isMirrorSearch(part)&&v&&v.model&&!titleNamesModel(r.title||'',v))r._fit={level:'wrong'};
     if(r._fit.level==='wrong'){hiddenCount++;return false;}
     // partner shop parts that don't name this car (carburettor kits, motorbike filters) are not worth showing
-    if(r.isFeed&&!r.isGsf&&r._fit.level==='check'&&!isUniversalPart(part)&&!isOilPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
-    if(!r.isGsf&&isClutchPart(part)&&isAutomatic(v)&&!titleNamesModel(r.title||'',v)){hiddenCount++;return false;}
+    if(r.isFeed&&!isTrade(r)&&r._fit.level==='check'&&!isUniversalPart(part)&&!isOilPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
+    if(!isTrade(r)&&isClutchPart(part)&&isAutomatic(v)&&!titleNamesModel(r.title||'',v)){hiddenCount++;return false;}
     if(r._fit.level==='check'&&isSafetyPart(part)&&detectSearchType(part)!=='partnumber'){hiddenCount++;return false;}
     return true;
   });
-  var bike=isMotorbike(v),usual=usualMark(allRows.filter(function(r){return !r.isGsf&&r._fit.level==='match';}).map(function(r){return r.title;}),v);
+  var bike=isMotorbike(v),usual=usualMark(allRows.filter(function(r){return !isTrade(r)&&r._fit.level==='match';}).map(function(r){return r.title;}),v);
   allRows.forEach(function(r){
     if(tyre||r._fit.level!=='match')return;
-    var odd=r.isGsf?0:oddMark(r.title,usual,v);
+    var odd=isTrade(r)?0:oddMark(r.title,usual,v);
     if(bike)r._fit={level:'check',years:false,text:'Check this fits your exact bike and engine size'};
     else if(odd)r._fit={level:'check',years:false,text:'Title says MK'+odd+'. Most results for your car say MK'+usual+', so this may not fit'};
   });
@@ -1712,7 +1742,7 @@ function makeRow(opts){
     badges+=opts.isUsed?chip('used','Used'):chip('new','New');
     if(opts.pos)badges+=chip('axle',esc(opts.pos));
     if(opts.isLive&&isSideSearch(opts.part)&&mirrorSide(opts.partTitle))badges+=chip('axle',{Left:'Left side',Right:'Right side',Both:'Left and right'}[mirrorSide(opts.partTitle)]);
-    if(opts.isGsf)badges+=chip('daily','Price updated daily');
+    if(isTrade(opts))badges+=chip('daily','Price updated daily');
     else if(opts.isLive)badges+=chip('live','<i></i>Live price');
   }
   var priceHtml;
@@ -1731,7 +1761,7 @@ function makeRow(opts){
   if(infoText(opts.info))html+='<div class="soldby">'+esc(infoText(opts.info))+'</div>';
   if(opts.kitWarn)html+='<div class="fit check">⚠ '+KIT_NOTE+'</div>';
   if(opts.fit&&!(opts.kitWarn&&opts.fit==='match'))html+='<div class="fit '+opts.fit+'">'+(opts.fit==='match'?'✓ '+esc(opts.fitText):'⚠ '+esc(opts.fitText))+'</div>';
-  if(!opts.isBike&&(opts.isGsf?isSafetyPart(opts.part):opts.isLive&&isBrakePart(opts.part)))html+='<div class="fit check">'+shapeWarn(opts.part)+'</div>';
+  if(!opts.isBike&&(isTrade(opts)?isSafetyPart(opts.part):opts.isLive&&isBrakePart(opts.part)))html+='<div class="fit check">'+shapeWarn(opts.part)+'</div>';
   if(opts.isLive&&unitNote(opts.partTitle,opts.part))html+='<div class="fit check">⚠ '+unitNote(opts.partTitle,opts.part)+'</div>';
   if(opts.typeNote)html+='<div class="fit check">⚠ '+TYPE_NOTE+'</div>';
   if(opts.isLive&&canCollect(opts))html+='<div class="collectnote">'+esc(COLLECT_NOTE)+'</div>';
@@ -1740,7 +1770,7 @@ function makeRow(opts){
   html+='<div>'+priceHtml+'</div>';
   html+='<div><div class="c-del'+(isFastDel?' fast':'')+'">🚚 '+delText+'</div><div class="c-del-cost'+(isFreeDel?' free':'')+'">'+delCostText+'</div></div>';
   html+='<div><div style="font-weight:800;font-size:.62rem;color:'+(opts.isLive?'var(--gr)':'var(--mg)')+';">'+(opts.isLive&&opts.inStock===true?'In Stock':'Check site')+'</div></div>';
-  html+='<div style="text-align:center;font-size:.62rem;font-weight:800;line-height:1.2;color:'+(canCollect(opts)?'var(--gr)':'#6A7590')+';">'+(canCollect(opts)?'✓ In store':opts.price&&!opts.isGsf?'Delivery only':'Check site')+'</div>';
+  html+='<div style="text-align:center;font-size:.62rem;font-weight:800;line-height:1.2;color:'+(canCollect(opts)?'var(--gr)':'#6A7590')+';">'+(canCollect(opts)?'✓ In store':opts.price&&!isTrade(opts)?'Delivery only':'Check site')+'</div>';
   html+='<div><a href="'+esc(opts.url)+'" target="_blank" rel="sponsored noopener" class="c-buy" onclick="trackClick(\''+esc(opts.sup.n.replace(/[\'\\]/g,''))+'\',\''+esc(opts.part.replace(/[\'\\]/g,''))+'\','+(opts.price||0)+')">'+(opts.price?'Buy →':'Search →')+'</a></div>';
   html+='</div>';
   return html;
@@ -1811,7 +1841,7 @@ function renderResults(part,v){
   var sides=sideBar(ebayRows.map(function(r){return r.title;}),currentSide,part),anySide=ebayRows.length;
   if(sides&&currentSide)ebayRows=ebayRows.filter(function(r){return onSide(r.title,currentSide);});
   ebayRows.forEach(function(r){
-    liveRows.push({sup:{n:r.supplier||'eBay'},isLive:true,part:part,partTitle:r.title,price:r.price,delCost:r.deliveryCost,seller:r.seller,url:r.url,isUsed:r.isUsed,isFeed:r.isFeed,isGsf:r.isGsf,kitPart:r.kitPart,kitMore:r.kitMore,gsfRank:r.gsfRank,typeNote:r.gsfTypes>1,inStock:r.inStock,info:r.info,img:/^https:\/\//.test(r.image||'')?r.image:'',fit:r._fit&&r._fit.level,fitText:r._fit&&r._fit.text,fitYears:!!(r._fit&&r._fit.years),pos:partEnd(r.title),totalPrice:parseFloat(r.totalPrice||r.price)});
+    liveRows.push({sup:{n:r.supplier||'eBay'},isLive:true,part:part,partTitle:r.title,price:r.price,delCost:r.deliveryCost,seller:r.seller,url:r.url,isUsed:r.isUsed,isFeed:r.isFeed,isGsf:r.isGsf,isShop:r.isShop,kitPart:r.kitPart,kitMore:r.kitMore,gsfRank:r.gsfRank,typeNote:r.gsfTypes>1,inStock:r.inStock,info:r.info,img:/^https:\/\//.test(r.image||'')?r.image:'',fit:r._fit&&r._fit.level,fitText:r._fit&&r._fit.text,fitYears:!!(r._fit&&r._fit.years),pos:partEnd(r.title),totalPrice:parseFloat(r.totalPrice||r.price)});
   });
   // number, tyre and oil searches have no "best match", so they stay cheapest first with new before used
   function oldOrder(a,b){return a.fit!==b.fit?(a.fit==='match'?-1:1):a.isUsed!==b.isUsed?(a.isUsed?1:-1):rowCost(a,part)-rowCost(b,part);}
@@ -1840,6 +1870,7 @@ function renderResults(part,v){
     }
     supsToShow.forEach(function(sup){
       if(sup.live)return;
+      if(allCards.some(function(c){return c.isLive&&c.sup.n===sup.n;}))return; // already here with a price
       if(sup.feedOnly)return; // feed partners already shown via live items above
       if(sup.prestige && !isPrestige)return;
       if(!sup.url)return;
