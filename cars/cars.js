@@ -138,9 +138,11 @@ function isNamedKit(title,part,v,fit){
 var SPELL=[[/\b(break|brak|braek|brke)(s?)\b/gi,'brake$2'],[/\b(disk|disck|dics)(s?)\b/gi,'disc$2'],[/\bbrakepads?\b/gi,'brake pads'],[/\bbrake ?disks?\b/gi,'brake discs'],[/\b(clucth|cluch|cluth|cltch|cutch)\b/gi,'clutch'],[/\b(exaust|exhast|exhuast|exausht|exhoust)(s?)\b/gi,'exhaust$2'],[/\b(altenator|alternater|altinator|alternador)(s?)\b/gi,'alternator$2'],[/\b(radiater|raditor|radaitor)(s?)\b/gi,'radiator$2'],[/\b(fliter|filtre|fillter|filtter)(s?)\b/gi,'filter$2'],[/\b(calliper|calaper|caliber)(s?)\b/gi,'caliper$2'],[/\b(suspention|suspenion|suspension|suspenshun)\b/gi,'suspension'],[/\b(absorver|absober|absorbor)(s?)\b/gi,'absorber$2'],[/\b(battry|batery|battary)\b/gi,'battery'],[/\bsparkplug(s?)\b/gi,'spark plug$1'],[/\b(baring|bareing|berring)(s?)\b/gi,'bearing$2'],[/\b(whipper|wipper)(s?)\b/gi,'wiper$2'],[/\b(steer?ring|stearing)\b/gi,'steering'],[/\b(pollan|polen)\b/gi,'pollen'],[/\b(censor|senser)(s?)\b/gi,'sensor$2']];
 function fixSpelling(p){
   if(detectSearchType(p)==='partnumber')return p;
-  return SPELL.reduce(function(s,r){return s.replace(r[0],r[1]);},String(p));
+  var f=SPELL.reduce(function(s,r){return s.replace(r[0],r[1]);},String(p));
+  // front and rear arms are different parts at very different prices, so never compare the two
+  return isArmSearch(f)&&!partEnd(f)?'Front '+f:f;
 }
-function spellNote(typed,part){return typed?'<div class="fitnote note">Showing results for <strong>'+esc(part)+'</strong>. You typed “'+esc(typed)+'”.</div>':'';}
+function spellNote(typed,part){return typed?'<div class="fitnote note">Showing results for <strong>'+esc(part)+'</strong>. You typed “'+esc(typed)+'”.'+(isArmSearch(part)&&!partEnd(typed)?' Need a rear one? Search for <strong>Rear Suspension Arm</strong>.':'')+'</div>':'';}
 // GSF prices many brake discs one at a time, while eBay sellers mostly sell pairs
 var DISC_NOTE='Price for 1 disc, you need 2';
 function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\b/i.test(title||'')&&/\bdis[ck]\b/i.test(title||'');}
@@ -161,7 +163,7 @@ function isMmw(r){return !!r.isShop&&((r.sup&&r.sup.n)||r.supplier)==='My Motor 
 function canCollect(r){return (!!r.isGsf||isMmw(r))&&!!r.inStock;}
 function collectNote(r){return isMmw(r)?'Free Click &amp; Collect from selected stores in England and Wales. Wait for their ready message before you go. <a href="'+esc(MMW_STORES)+'" target="_blank" rel="sponsored noopener">Find a store</a>':esc(COLLECT_NOTE);}
 function gsfDelivery(price){return Number(price)>25?'Free delivery over £25':'Delivery extra under £25';}
-function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
+function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';if(isArmSearch(part)){var e=partEnd(title).toLowerCase()||'front or rear?';return m==='Left'||m==='Right'?e+', '+m.toLowerCase()+' side':e;}return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
 // A clutch with a flywheel in the box costs far more than a clutch alone, so say so
 var ARM_NOTE='Title doesn\'t make clear if this is a front or rear arm. Check before you buy';
 var FLY_NOTE='Includes a flywheel, so it costs more than a clutch on its own';
@@ -184,7 +186,7 @@ function isBundle(title,part){
   if(/\bclutch/i.test(part)&&!/flywheel|\bdmf\b/i.test(part)&&/fly ?wheel|\bdmf\b/i.test(t))return true;
   return isFilterPart(part)&&(/\bkit\b|\bservice\b/i.test(t));
 }
-function isTop(r){var i=r.info;return !!i&&!isBundle(r.partTitle,r.part)&&r.fit==='match'&&!r.isUsed&&i.stock!=='OUT'&&i.pct>=99&&i.score>=1000&&i.sold>=TOP_SOLD&&!(i.reviews>=3&&i.stars<4);}
+function isTop(r){var i=r.info;return !!i&&!isBundle(r.partTitle,r.part)&&r.fit==='match'&&!isDoubtful(r.fitText)&&!r.isUsed&&i.stock!=='OUT'&&i.pct>=99&&i.score>=1000&&i.sold>=TOP_SOLD&&!(i.reviews>=3&&i.stars<4);}
 function infoText(i){
   if(!i)return '';
   var t=[];
@@ -214,11 +216,14 @@ function keepOpen(draw){
 function orderRows(rows,mode,part,v){
   var safe=isSafetyPart(part);
   // "wishbone" on its own nearly always means the front one
-  function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1)+armRank(r.partTitle,part);}
+  function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1);}
   function armRank(t,p){if(!isArmSearch(p))return 0;var e=partEnd(t);return e===(partEnd(p)||'Front')?0:e?6:3;}
   var out=rows.slice().sort(function(a,b){
     if(a.fit!==b.fit)return a.fit==='match'?-1:1;
     if(!!a.isUsed!==!!b.isUsed&&(mode!=='cheap'||safe))return a.isUsed?1:-1;
+    // never put a brake or suspension part we doubt above one we don't, however cheap
+    if(safe&&isDoubtful(a.fitText)!==isDoubtful(b.fitText))return isDoubtful(a.fitText)?1:-1;
+    if(armRank(a.partTitle,part)!==armRank(b.partTitle,part))return armRank(a.partTitle,part)-armRank(b.partTitle,part);
     if(mode==='top'&&isTop(a)!==isTop(b))return isTop(a)?-1:1;
     if(mode==='top'&&isTop(a)&&a.info.sold!==b.info.sold)return b.info.sold-a.info.sold;
     return (mode!=='cheap'?score(a)-score(b):0)||rowCost(a,part)-rowCost(b,part);
@@ -243,7 +248,7 @@ function gsfWanted(items,part,v){
   items.forEach(function(r){
     if(r.isFeed||r.isUsed||r.fit!=='exact'||!(titleNamesModel(r.title,v)||isFilterPart(part))||!isRelevantResult(r.title||'',part))return;
     var f=fitOf(r.title||'',part,v,r.fit);
-    if(f.level!=='match'||oddMark(r.title,usual,v))return;
+    if(f.level!=='match'||f.doubt||oddMark(r.title,usual,v))return;
     partNumbers(r.title).forEach(function(n){(want[n]=want[n]||[]).push({title:r.title,years:f.years});});
   });
   return want;
@@ -808,6 +813,23 @@ function isMotorbike(v){
 }
 function shapeWarn(part){return '⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions';}
 function isBrakePart(p){return isSafetyPart(p)&&/\bbrake|caliper/i.test(p);}
+// VW, Audi, Seat and Skoda numbers start with the car they were made for: 8J is the TT up to 2014, 1K the Golf Mk5.
+// eBay ticks older ones for newer cars. Pads and discs are left out because newer cars really do share them.
+var VAG_NEW={golf:2014,polo:2018,tt:2015,a3:2014,leon:2014,octavia:2014,ibiza:2018,passat:2016,superb:2016,tiguan:2018,a1:2019};
+var VAG_OLD={'1J':2006,'1K':2013,'1T':2015,'1P':2012,'1Z':2013,'1U':2010,'3C':2015,'5K':2013,'5N':2017,'8N':2006,'8J':2014,'8L':2003,'8P':2013,'8Z':2005,'8X':2018,'6N':2002,'6K':2002,'6E':2005,'6Q':2009,'6L':2009,'6R':2017,'6C':2017,'6J':2017,'5J':2014};
+var VAG_GONE=[[/\bbora\b/i,'Bora',2005],[/\bgolf (plus )?(mk ?)?(iv|4|v|5)\b/i,'Golf Mk4 or Mk5',2009],[/\bvento\b/i,'Vento',1998],[/\blupo\b/i,'Lupo',2005],[/\ba2\b/i,'Audi A2',2005],[/\bcordoba\b/i,'Cordoba',2009],[/\bfox\b/i,'Fox',2011],[/\bnew beetle\b/i,'New Beetle',2010],[/\baltea\b/i,'Altea',2015]];
+function oldVag(title,part,v){
+  var mk=normT(v&&v.make).trim(),y=parseInt(v&&v.year,10),nm=modelNames(v||{})[0],t=String(title||''),m,old='',end=0,fresh=false;
+  if(!/^(vw|volkswagen|audi|seat|skoda)$/.test(mk)||!y||!(y>=VAG_NEW[nm])||!(isArmSearch(part)||isCaliperSearch(part)||isShockSearch(part)||/coil spring/i.test(part)))return '';
+  var re=/\b(\d[A-Z])([0-9A-Z]) ?(\d{3}) ?(\d{3})(?: ?[A-Z]{1,2})?\b/g;
+  while((m=re.exec(t.toUpperCase()))){var e=m[2]==='0'&&VAG_OLD[m[1]];if(e&&e<y){if(e>=end){end=e;old=m[1]+'0'+m[3]+m[4];}}else fresh=true;}
+  if(fresh)return '';
+  if(old)return 'Part number '+old+' is from an older shape (up to about '+end+'). Ask the seller to check your reg first';
+  if(/\b(mk ?[78]|vii|viii|mqb)\b/i.test(t)||titleYears(t).some(function(r){return !r[2]&&y>=r[0]&&y<=r[1];}))return '';
+  var g=VAG_GONE.filter(function(x){return x[2]+3<y&&x[0].test(t);})[0];
+  return g?'Title also lists the '+g[1]+', so this may be for an older shape. Ask the seller to check your reg first':'';
+}
+function isDoubtful(text){return /older shape|^Not confirmed/.test(text||'');}
 function fitOf(title,part,v,ebayFit){
   if(detectSearchType(part)!=='partnumber'&&(wrongShape(title,v)||wrongRover(title,v)))return {level:'wrong'};
   if(isClutchPart(part)&&!/shaft|joint/i.test(part)&&/drive ?-?shaft|\bcv ?-?(joint|boot)/i.test(title||''))return {level:'wrong'};
@@ -821,6 +843,7 @@ function fitOf(title,part,v,ebayFit){
   // eBay's fit list is loose for these: it ticks kits made for other makes and older shapes
   if(isDustKit(part)&&!titleNamesModel(title,v))return {level:'check',text:'Title doesn\'t name your model. Ask the seller to check it against your reg'};
   if(ebayFit==='exact'){
+    var stale0=oldVag(title,part,v);if(stale0)return {level:'match',years:false,doubt:true,text:stale0};
     // "2006 on" with no end date, on a much newer car, is often a part for the shape before
     var fresh=ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1]&&!(r[2]&&yr0-r[0]>8);}),old=yr0&&ys0.length&&!fresh?Math.max.apply(null,ys0.map(function(r){return r[0];})):0;
     return {level:'match',years:eng!=='unknown'&&!old,text:'eBay lists this for your '+[v.year,v.make].join(' ')+' '+shortModel(v)+(eng==='unknown'?'. Check your engine size':'')+(old?'. The title says from '+old+', so check it isn\'t for an older shape':'')};
@@ -841,6 +864,7 @@ function fitOf(title,part,v,ebayFit){
     return {level:'match',years:true,text:'Title lists your model and year'};
   }
   // brakes, steering and suspension: a model name alone is not enough for a green tick
+  var stale1=oldVag(title,part,v);if(stale1)return {level:'match',years:false,doubt:true,text:stale1};
   if(year&&isSafetyPart(part))return {level:'match',years:false,text:'Not confirmed for a '+year+'. The title names your model but no year, so ask the seller to check your reg'};
   return {level:'match',years:false,text:'Title lists your model. Check the year'};
 }
@@ -988,7 +1012,7 @@ async function go(){
       rows=rows.map(function(x){return x.gsfRank!==undefined&&!x.kitPart?rk.shift():x;});
     }
     redraw=function(){
-    var cards=rows.map(function(x){return {fit:'match',fitYears:!!(isTrade(x)?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,isShop:x.isShop,sup:{n:x.isGsf?GSF_NAME:x.isShop?x.supplier:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,info:x.info,row:x};});
+    var cards=rows.map(function(x){return {fit:'match',fitText:x._f&&x._f.text,fitYears:!!(isTrade(x)?x.gsfYears:x._f&&x._f.years),gsfRank:x.gsfRank,isGsf:x.isGsf,isShop:x.isShop,sup:{n:x.isGsf?GSF_NAME:x.isShop?x.supplier:'eBay'},isLive:true,part:part,price:x.price,totalPrice:x.totalPrice,kitPart:x.kitPart,kitMore:x.kitMore,partTitle:x.title,info:x.info,row:x};});
     var sides=sideBar(cards.map(function(c){return c.partTitle;}),side,part);if(sides&&side)cards=cards.filter(function(c){return onSide(c.partTitle,side);});
     var tabs=sides+(sides&&side&&!cards.length?'<p class="note">We couldn\'t find one for the '+side.toLowerCase()+' side. Tap All, or try the shops.</p>':'')+sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
     if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
@@ -1006,7 +1030,7 @@ async function go(){
       var x=c.row,h='';
       if(x.isGsf){h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?'GSF lists this under part number '+esc(x.gsfNo):(x.kitPart?esc(x.kitPart)+' only, not a full kit. ':'')+'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+(unitNote(x.title,part)?'<div class="w">⚠ '+unitNote(x.title,part)+'</div>':'')+(x.gsfTypes>1?'<div class="w">⚠ '+TYPE_NOTE+'</div>':'')+'<div class="s gs"><img class="glogo" alt="GSF Car Parts" src="'+GSF_LOGO+'"> '+(x.inStock?'In stock':'Check stock on their site')+'. Price updated daily</div>'+(canCollect(x)?'<div class="collectnote">'+esc(COLLECT_NOTE)+'</div>':'')+'<div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+gsfDelivery(x.totalPrice)+'</div></div><a class="btn" data-s="GSF Car Parts" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at GSF</a></div></div></div>';return h;}
       if(x.isShop){var sh=esc(x.supplier);return '<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'" onerror="this.style.visibility=\'hidden\'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div><div class="f">✓ '+(byNumber?sh+' lists this under part number '+esc(x.gsfNo):'Part '+esc(x.gsfNo)+' is listed on eBay for your '+esc(name))+'</div>'+(isSafetyPart(part)?'<div class="w">⚠ '+(/pad/i.test(part)?'Match the shape to your old pads':'Match the size and shape to your old part')+'. Your car can come with different versions</div>':'')+(unitNote(x.title,part)?'<div class="w">⚠ '+unitNote(x.title,part)+'</div>':'')+(x.gsfTypes>1?'<div class="w">⚠ '+TYPE_NOTE+'</div>':'')+'<div class="s">Sold by '+sh+'. In stock. Price updated daily</div>'+(canCollect(x)?'<div class="collectnote">'+collectNote(x)+'</div>':'')+'<div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(Number(x.deliveryCost)?'including £'+x.deliveryCost+' delivery':'Free delivery')+'</div></div><a class="btn" data-s="'+sh+'" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy at '+sh+'</a></div></div></div>';}
-      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div>'+(!byNumber&&isServiceKit(part)&&kitOilTypes>1?'<div class="w">⚠ '+KIT_NOTE+'</div>':'<div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div>')+(infoText(x.info)?'<div class="soldby">'+esc(infoText(x.info))+'</div>':'')+'<div class="s">eBay seller: '+esc(x.seller)+(x.inStock?'. In stock':'')+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+(unitNote(x.title,part)?'. '+unitNote(x.title,part):'')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
+      h+='<div class="row">'+(/^https:\/\//.test(x.image||'')?'<img loading="lazy" alt="Photo of the part" src="'+esc(x.image)+'">':'<span></span>')+'<div><div class="t">'+esc(x.title)+'</div>'+(!byNumber&&isServiceKit(part)&&kitOilTypes>1?'<div class="w">⚠ '+KIT_NOTE+'</div>':!byNumber&&x._f&&isDoubtful(x._f.text)?'<div class="w">⚠ '+esc(x._f.text)+'</div>':'<div class="f">'+(byNumber&&!titleHasNumber(x.title,part)?'':'✓ ')+(byNumber?esc(fitOf(x.title,part,v,null).text):'eBay lists this for your '+esc(name))+'</div>')+(infoText(x.info)?'<div class="soldby">'+esc(infoText(x.info))+'</div>':'')+'<div class="s">eBay seller: '+esc(x.seller)+(x.inStock?'. In stock':'')+'</div><div class="buy"><div><div class="price">£'+Number(x.totalPrice).toFixed(2)+'</div><div class="s">'+(x.deliveryCost===undefined?'Check delivery on eBay':'including delivery')+(unitNote(x.title,part)?'. '+unitNote(x.title,part):'')+'</div></div><a class="btn" target="_blank" rel="sponsored noopener" href="'+esc(x.url)+'">Buy on eBay</a></div></div></div>';
       return h;
     }
     groups.forEach(function(g,i){
