@@ -655,7 +655,7 @@ function modelNames(v){
   return out;
 }
 function titleYears(title){
-  var out=[],m,now=new Date().getFullYear()+1,t=String(title||'');
+  var out=[],m,now=new Date().getFullYear()+1,t=String(title||'').replace(/\b((?:19|20)\d\d)\/\d\d ?(-|–|to) ?((?:19|20)\d\d)\b/g,'$1-$3'); // "2012/13-2020"
   function full(y){y=parseInt(y,10);return y<100?(y>50?1900+y:2000+y):y;}
   var re=/\b((?:19|20)\d\d)\s*(?:-|–|to\b|>|\/|\+|on(?:wards)?\b)\s*((?:19|20)\d\d|\d\d(?!\d)|on(?:wards)?|present)?/gi;
   while((m=re.exec(t)))out.push([full(m[1]),m[2]&&/\d/.test(m[2])?full(m[2]):now,!(m[2]&&/\d/.test(m[2]))]);
@@ -817,7 +817,7 @@ function isBrakePart(p){return isSafetyPart(p)&&/\bbrake|caliper/i.test(p);}
 // eBay ticks older ones for newer cars. Pads and discs are left out because newer cars really do share them.
 var VAG_NEW={golf:2014,polo:2018,tt:2015,a3:2014,leon:2014,octavia:2014,ibiza:2018,passat:2016,superb:2016,tiguan:2018,a1:2019};
 var VAG_OLD={'1J':2006,'1K':2013,'1T':2015,'1P':2012,'1Z':2013,'1U':2010,'3C':2015,'5K':2013,'5N':2017,'8N':2006,'8J':2014,'8L':2003,'8P':2013,'8Z':2005,'8X':2018,'6N':2002,'6K':2002,'6E':2005,'6Q':2009,'6L':2009,'6R':2017,'6C':2017,'6J':2017,'5J':2014};
-var VAG_GONE=[[/\bbora\b/i,'Bora',2005],[/\bgolf (plus )?(mk ?)?(iv|4|v|5)\b/i,'Golf Mk4 or Mk5',2009],[/\bvento\b/i,'Vento',1998],[/\blupo\b/i,'Lupo',2005],[/\ba2\b/i,'Audi A2',2005],[/\bcordoba\b/i,'Cordoba',2009],[/\bfox\b/i,'Fox',2011],[/\bnew beetle\b/i,'New Beetle',2010],[/\baltea\b/i,'Altea',2015]];
+var VAG_GONE=[[/\bgolf plus\b/i,'Golf Plus',2014],[/\bbora\b/i,'Bora',2005],[/\bgolf (plus )?(mk ?)?(iv|4|v|5)\b/i,'Golf Mk4 or Mk5',2009],[/\bvento\b/i,'Vento',1998],[/\blupo\b/i,'Lupo',2005],[/\ba2\b/i,'Audi A2',2005],[/\bcordoba\b/i,'Cordoba',2009],[/\bfox\b/i,'Fox',2011],[/\bnew beetle\b/i,'New Beetle',2010],[/\baltea\b/i,'Altea',2015]];
 function oldVag(title,part,v){
   var mk=normT(v&&v.make).trim(),y=parseInt(v&&v.year,10),nm=modelNames(v||{})[0],t=String(title||''),m,old='',end=0,fresh=false;
   if(!/^(vw|volkswagen|audi|seat|skoda)$/.test(mk)||!y||!(y>=VAG_NEW[nm])||!(isArmSearch(part)||isCaliperSearch(part)||isShockSearch(part)||/coil spring/i.test(part)))return '';
