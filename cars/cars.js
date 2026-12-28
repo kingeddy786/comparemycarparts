@@ -688,6 +688,7 @@ function wrongShape(title,v){
   if(mk==='vw')mk='volkswagen';if(mk==='mercedes')mk='mercedes benz';
   var list=nm&&SHAPES[mk+' '+nm];
   if(!list||!year)return false;
+  if(titleYears(title).some(function(r){return !r[2]&&year>=r[0]&&year<=r[1];}))return false; // makers and sellers count marks differently: a full year range settles it
   var w=normT(title.replace(/\u2160/g,' i ').replace(/\u2161/g,' ii ').replace(/\u2162/g,' iii ').replace(/\u2163/g,' iv ').replace(/\u2164/g,' v ').replace(/\u2165/g,' vi ')).trim().split(' '),last=nm.split(' ').pop(),marks={},codes={},letters={},n=0,i,j,m;
   for(i=0;i<w.length;i++){
     if((m=w[i].match(/^mk(\d|[iv]+)$/))){var a=ROMAN[m[1]]||parseInt(m[1],10);if(a){marks[a]=1;n++;}}
@@ -788,6 +789,8 @@ function fitOf(title,part,v,ebayFit){
   if(!vehicleMakeOK(title,v&&v.make))return {level:'wrong'};
   var yr0=parseInt(v&&v.year,10),ys0=titleYears(title);
   if(yr0&&ys0.length&&!ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1];}))return {level:'wrong'};
+  // eBay's fit list is loose for these: it ticks kits made for other makes and older shapes
+  if(isDustKit(part)&&!titleNamesModel(title,v))return {level:'check',text:'Title doesn\'t name your model. Ask the seller to check it against your reg'};
   if(ebayFit==='exact'){
     // "2006 on" with no end date, on a much newer car, is often a part for the shape before
     var fresh=ys0.some(function(r){return yr0>=r[0]&&yr0<=r[1]&&!(r[2]&&yr0-r[0]>8);}),old=yr0&&ys0.length&&!fresh?Math.max.apply(null,ys0.map(function(r){return r[0];})):0;
