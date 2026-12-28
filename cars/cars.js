@@ -162,7 +162,13 @@ function canCollect(r){return (!!r.isGsf||isMmw(r))&&!!r.inStock;}
 function collectNote(r){return isMmw(r)?'Free Click &amp; Collect from selected stores in England and Wales. Wait for their ready message before you go. <a href="'+esc(MMW_STORES)+'" target="_blank" rel="sponsored noopener">Find a store</a>':esc(COLLECT_NOTE);}
 function gsfDelivery(price){return Number(price)>25?'Free delivery over £25':'Delivery extra under £25';}
 function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
-function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:'';}
+// A clutch with a flywheel in the box costs far more than a clutch alone, so say so
+var FLY_NOTE='Includes a flywheel, so it costs more than a clutch on its own';
+function hasFlywheel(title,part){
+  var t=String(title||'');
+  return /\bclutch (kit|plate|disc)/i.test(part)&&!/flywheel/i.test(part)&&!/\b(without|no|not|excl\w*|less) (\w+ ){0,3}fly ?wheel|fly ?wheel (not|bolts?|conversion only)/i.test(t)&&/(\b(with|inc\w*|and|plus)\b|&|\+) ?(\w+ ){0,3}(fly ?wheel|dmf\b)|\bfly ?wheel\b.{0,12}\b(clutch|kit|inc\w*)/i.test(t);
+}
+function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:hasFlywheel(title,part)?FLY_NOTE:'';}
 // Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
 function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
@@ -727,6 +733,21 @@ var CHANGE={
  'volkswagen golf':[[2008,"Mk5","Mk6"],[2009,"Mk5","Mk6"],[2012,"Mk6","Mk7"],[2013,"Mk6","Mk7"],[2020,"Mk7","Mk8"]],
  'volkswagen polo':[[2009,"9N","6R"],[2017,"6R","AW"]]
 };
+// Big vans were sold with front, rear or all-wheel drive, and the reg lookup doesn't say which
+function hasDriveTypes(v,part){
+  var mk=normT(v&&v.make).trim(),md=normT(v&&v.model),y=parseInt(v&&v.year,10);
+  if(!/\bclutch|flywheel|gearbox|driveshaft|\bcv (joint|boot)|wheel bearing|abs sensor/i.test(part)||detectSearchType(part)==='partnumber')return false;
+  if(mk==='ford')return / transit /.test(md)&&!/ (custom|connect|courier) /.test(md);
+  return (/^(vw|volkswagen)$/.test(mk)&&/ crafter /.test(md)&&y>=2017)||(mk==='renault'&&/ master /.test(md)&&y>=2010)||(mk==='vauxhall'&&/ movano /.test(md)&&y>=2010&&y<=2021)||(mk==='nissan'&&/ nv400 /.test(md));
+}
+function driveNote(v,part){return hasDriveTypes(v,part)?'<strong>Check which wheels drive your van.</strong> These vans came with front, rear or all-wheel drive, and this part can be different for each.':'';}
+function titleDrive(title){
+  var t=normT(title),o=[];
+  if(/ (fwd|front wheel drive) /.test(t))o.push('front');
+  if(/ (rwd|rear wheel drive) /.test(t))o.push('rear');
+  if(/ (awd|4wd|4x4|all wheel drive) /.test(t))o.push('all');
+  return o.length===1?'This one is for '+o[0]+'-wheel drive only':'';
+}
 function shapeNote(v,part){
   var mk=normT(v&&v.make).trim(),year=parseInt(v&&v.year,10),nm=modelNames(v||{})[0];
   if(mk==='vw')mk='volkswagen';if(mk==='mercedes')mk='mercedes benz';
