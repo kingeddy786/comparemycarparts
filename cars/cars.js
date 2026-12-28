@@ -770,6 +770,8 @@ function wrongShape(title,v){
     if(w[i]===last&&w[i+1]){for(j=i+1;j<w.length&&ROMAN[w[j]]&&(w[j]!=='i'||w[j+1]==='ii');j++){marks[ROMAN[w[j]]]=1;n++;}if(/^[a-l]$/.test(w[i+1])&&w[i+1]!=='i')letters[w[i+1]]=1;}
     codes[w[i]]=1;
   }
+  // "Golf 5/6" and "Golf 5 6": the shape number on its own, straight after the model. Not "Golf 5 door" or "Golf 1.4"
+  if(/^(golf|polo|octavia|clio)$/.test(last)&&(m=title.match(new RegExp('\\b'+last+' ([1-8](?: ?[\\/&,+-] ?[1-8]| [1-8])*)(?![\\d.]|[a-z]|[ -]?(?:x|doors?|drs?|motion|pcs?|pieces?|cyl\\w*|speed|studs?|pins?|holes?|off)\\b)','i'))))m[1].match(/\d/g).forEach(function(d){marks[+d]=1;});
   var named=false;
   for(i=0;i<list.length;i++){
     var s=list[i],hit=(s[0]&&marks[s[0]])||(s[1]&&letters[s[1]])||(s[2]&&s[2].split(' ').some(function(c){return codes[c];}));
@@ -877,7 +879,7 @@ var VAG_OLD={'1J':2006,'1K':2013,'1T':2015,'1P':2012,'1Z':2013,'1U':2010,'3C':20
 var VAG_GONE=[[/\bgolf plus\b/i,'Golf Plus',2014],[/\bbora\b/i,'Bora',2005],[/\bgolf (plus )?(mk ?)?(iv|4|v|5)\b/i,'Golf Mk4 or Mk5',2009],[/\bvento\b/i,'Vento',1998],[/\blupo\b/i,'Lupo',2005],[/\ba2\b/i,'Audi A2',2005],[/\bcordoba\b/i,'Cordoba',2009],[/\bfox\b/i,'Fox',2011],[/\bnew beetle\b/i,'New Beetle',2010],[/\baltea\b/i,'Altea',2015]];
 function oldVag(title,part,v){
   var mk=normT(v&&v.make).trim(),y=parseInt(v&&v.year,10),nm=modelNames(v||{})[0],t=String(title||''),m,old='',end=0,fresh=false;
-  if(!/^(vw|volkswagen|audi|seat|skoda)$/.test(mk)||!y||!(y>=VAG_NEW[nm])||!(isArmSearch(part)||isCaliperSearch(part)||isShockSearch(part)||/coil spring/i.test(part)))return '';
+  if(!/^(vw|volkswagen|audi|seat|skoda)$/.test(mk)||!y||!(y>=VAG_NEW[nm])||!(isArmSearch(part)||isCaliperSearch(part)||isShockSearch(part)||/coil spring|heater matrix/i.test(part)))return '';
   var re=/\b(\d[A-Z])([0-9A-Z]) ?(\d{3}) ?(\d{3})(?: ?[A-Z]{1,2})?\b/g;
   while((m=re.exec(t.toUpperCase()))){var e=m[2]==='0'&&VAG_OLD[m[1]];if(e&&e<y){if(e>=end){end=e;old=m[1]+'0'+m[3]+m[4];}}else fresh=true;}
   if(fresh)return '';
