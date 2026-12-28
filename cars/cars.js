@@ -66,17 +66,18 @@ function detectSearchType(input){
 // eBay says which parts fit the car. We take the maker's part number from listings that name the car,
 // and show GSF's price for that same maker and number. Never guesses from a part name alone.
 var GSF_NAME='GSF Car Parts';
+// Makers to ask eBay for by name, so their part numbers can be looked up at GSF, My Motor World and Demon Tweeks
 function gsfBrands(p){
-  if(/brake|caliper/i.test(p))return ['febi','brembo','textar','delphi','bosch'];
-  if(/filter/i.test(p))return ['bosch','mann','febi','blue print','mahle'];
+  if(/brake|caliper/i.test(p))return ['febi','quinton hazell','ebc','textar','brembo','delphi','bosch'];
+  if(/filter/i.test(p))return ['bosch','quinton hazell','mann','febi','blue print','mahle','k&n'];
   if(/clutch|flywheel/i.test(p))return ['luk','sachs','valeo'];
-  if(/shock|strut|spring|suspension/i.test(p))return ['sachs','monroe','kyb','bilstein'];
-  if(/wishbone|control arm|ball joint|tie rod|track rod|drop link|bush/i.test(p))return ['febi','lemforder','delphi','trw'];
-  if(/belt|water pump|tensioner/i.test(p))return ['gates','ina','skf','febi'];
-  if(/bearing/i.test(p))return ['skf','fag','febi'];
-  if(/plug|coil|sensor|battery|wiper/i.test(p))return ['bosch','ngk','valeo','febi'];
-  if(/alternator|starter|radiator|condenser|compressor/i.test(p))return ['valeo','bosch','nissens','denso'];
-  return ['febi','bosch','delphi'];
+  if(/shock|strut|spring|suspension/i.test(p))return ['kyb','quinton hazell','sachs','monroe','bilstein'];
+  if(/wishbone|control arm|ball joint|tie rod|track rod|drop link|anti.?roll|bush/i.test(p))return ['febi','quinton hazell','lemforder','delphi','trw'];
+  if(/belt|water pump|tensioner/i.test(p))return ['gates','quinton hazell','ina','skf','febi'];
+  if(/bearing/i.test(p))return ['skf','quinton hazell','fag','febi'];
+  if(/plug|coil|sensor|battery|wiper/i.test(p))return ['bosch','ngk','denso','delphi','valeo','febi'];
+  if(/alternator|starter|radiator|condenser|compressor/i.test(p))return ['valeo','quinton hazell','bosch','nissens','denso'];
+  return ['febi','quinton hazell','bosch','delphi'];
 }
 function partNumbers(title){
   var t=String(title||'').toUpperCase(),out={},m;
