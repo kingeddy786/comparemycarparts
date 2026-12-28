@@ -224,13 +224,15 @@ function markCheap(rows,part){
     // "left or right" is one part that fits either side, not a pair
     var k=mirrorSide(r.partTitle)==='Both'&&!/\b(left|right|lh|rh|l|r) ?(or|\/) ?(left|right|lh|rh|l|r)\b|\bsingle\b|\bx ?1\b|\b1 ?x\b|\beither\b/i.test(r.partTitle)?'pair':'one';(groups[k]=groups[k]||[]).push(r);
   });
+  function cost(r){return Number(r.totalPrice||r.price);}
+  function middle(g){var p=g.map(cost).sort(function(a,b){return a-b;}),n=p.length;return n<5?0:n%2?p[(n-1)/2]:(p[n/2-1]+p[n/2])/2;} // under 5 is too few to know what is normal
   Object.keys(groups).forEach(function(k){
-    var g=groups[k],p=g.map(function(r){return Number(r.totalPrice||r.price);}).sort(function(a,b){return a-b;}),n=p.length;
-    if(n<5)return; // too few to know what is normal
-    var mid=n%2?p[(n-1)/2]:(p[n/2-1]+p[n/2])/2;
-    var low=g.filter(function(r){return Number(r.totalPrice||r.price)<mid*0.6;});
+    var mid=middle(groups[k]),low=groups[k].filter(function(r){return cost(r)<mid*0.6;});
     if(low.length<=2)low.forEach(function(r){r.cheapWarn=true;}); // several sellers at that price means it is simply the budget price
   });
+  // Two for much less than the usual price of one is often a different, smaller part. Pairs are normally a bit cheaper each, so the bar is lower.
+  var one=middle(groups.one||[]);
+  (groups.pair||[]).forEach(function(r){if(cost(r)/2<one*0.4)r.cheapWarn=true;});
 }
 function orderRows(rows,mode,part,v){
   var safe=isSafetyPart(part);
