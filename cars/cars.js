@@ -212,7 +212,8 @@ function keepOpen(draw){
 }
 function orderRows(rows,mode,part,v){
   var safe=isSafetyPart(part);
-  function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1);}
+  // "wishbone" on its own nearly always means the front one
+  function score(r){return (titleNamesModel(r.partTitle||'',v)?0:1)+(r.fitYears?0:1)+(isArmSearch(part)&&!partEnd(part)&&partEnd(r.partTitle)==='Rear'?3:0);}
   var out=rows.slice().sort(function(a,b){
     if(a.fit!==b.fit)return a.fit==='match'?-1:1;
     if(!!a.isUsed!==!!b.isUsed&&(mode!=='cheap'||safe))return a.isUsed?1:-1;
@@ -350,7 +351,7 @@ var CATALOG = [
   {k:'suspension',n:'Suspension',t:'Suspension and steering',i:'🚗',g:[
     ['Shock absorbers',['Front Shock Absorber','Rear Shock Absorber','Strut Mount','Shock Absorber Dust Cover Kit']],
     ['Springs',['Front Coil Spring','Rear Coil Spring']],
-    ['Arms, links and bushes',['Wishbone','Control Arm','Ball Joint','Wishbone Bush','Anti Roll Bar Link','Anti Roll Bar Bush','Rear Axle Bush']],
+    ['Arms, links and bushes',['Front Wishbone','Rear Suspension Arm','Ball Joint','Wishbone Bush','Anti Roll Bar Link','Anti Roll Bar Bush','Rear Axle Bush']],
     ['Wheel bearings',['Front Wheel Bearing','Rear Wheel Bearing']],
     ['Steering',['Track Rod End','Inner Track Rod','Steering Rack','Steering Rack Boot','Power Steering Pump','Power Steering Fluid']]]},
   {k:'engine',n:'Engine',t:'Engine',i:'🔧',g:[
@@ -402,7 +403,7 @@ var WRONG_NOUNS = [
   'tool','spanner','wrench','socket','washer','shim','pin','cap',
   'bulb','holder','lead','wire','connector','sensor','switch','stopper',
   'brush','squeegee','scraper','sticker','decal','badge','keyring',
-  'manual','brochure','poster','toy','model','diecast','rc ',
+  'manual','brochure','poster','toy','scale model','model car','model kit','diecast','rc ',
   'caravan','pond','garden','aquarium','shower','kitchen','drain',
   'motorcycle','motorbike','scooter','moped','bicycle','bike ',
   'basketball','football','hoops','trading card','panini','topps',
@@ -422,7 +423,7 @@ var POSITION_WORDS = ['front','rear','left','right','near','off','side','upper',
 var SAME=[[/\bdust (cover|protection) (bump ?stops? )?(repair )?kits?\b|\bshock absorber (protective |dust )?(cover|cap)s?\/(rubber )?(boot|bellow)s?\b/gi,'shock absorber dust cover kit'],[/\b(suspension |shock absorber )?top (strut )?mount(ing)?s?\b|\bstrut (support )?(top )?(mount(ing)?s?|bearing)\b|\bshock absorber mount(ing)?s?\b/gi,'strut mount'],[/\b(trailing arm|axle beam|rear axle|axle) (mount(ing)? |beam )?bush(es|ings?)?\b/gi,'axle bush'],[/\b(radiator|coolant|water) (coolant )?(hose|pipe)s?\b/gi,'coolant hose'],[/\b(diesel )?particulate filter\b/gi,'dpf filter'],[/\bexhaust (rubber )?(hanger|mount(ing)?|rubber)s?( holder)?( system)?\b/gi,'exhaust mount'],[/\bsump (drain )?plug( ?(&|and|with|\+) ?washer)?\b/gi,'sump plug'],[/\bbrake booster\b/gi,'brake servo'],[/\b(turn signal|steering column|indicator) (stalk|switch|lever)( switch)?\b/gi,'indicator stalk'],[/\b(front pipe|down ?pipe|link pipe)\b/gi,'front pipe'],[/\bdoor (lock|latch) (mechanism|actuator|motor|solenoid|module|catch|latch)\b/gi,'door lock actuator'],[/\b(tailgate|boot ?lid|boot) (door )?(lock|latch|catch)\b/gi,'boot lock'],[/\b(heater |blower )?(fan )?(blower )?(motor )?(fan )?resist[oe]rs?\b/gi,'heater resistor'],[/\b(side|wing) (indicator|repeater|marker)s?( lamp| light)?s?\b|\bindicator repeater\b/gi,'siderepeater'],
   [/\b(tie|track)[ -]?rods?\b/gi,'track rod'],[/\b(stabili[sz]er|sway ?bar|anti[ -]?roll ?bar|arb)[ -]*(drop )?(links?|link rods?|rods?\/struts?)\b|\bdrop links?\b/gi,'anti roll bar link'],
   [/\b(stabili[sz]er|sway ?bar|arb)[ -]*bush/gi,'anti roll bar bush'],[/\bdrive ?shafts?\b/gi,'driveshaft'],[/\b(a\/c|ac|air[ -]?con|aircon|air conditioning)\b/gi,'air con'],
-  [/\b(control|suspension|track control) arms?\b/gi,'control arm wishbone'],[/\bwishbones?\b/gi,'wishbone control arm'],[/\b(splash|dust) (shield|panel|guard|plate)s?\b|\bback ?plates?\b/gi,'backing plate'],
+  [/\b(track )?control ?(arm)? ?[\/-] ?trailing arms?\b/gi,'control arm'],[/\b(control|suspension|track control) arms?\b/gi,'control arm wishbone'],[/\bwishbones?\b/gi,'wishbone control arm'],[/\b(splash|dust) (shield|panel|guard|plate)s?\b|\bback ?plates?\b/gi,'backing plate'],
   [/\b(cv )?(boot|gaiter)s?\b/gi,'$&  boot'],[/\b(mass )?air ?flow (mass )?(sensor|meter)s?\b|\bmaf( sensor)?\b|\bair mass (sensor|meter)\b/gi,'air flow meter'],[/\b(o2|oxygen|lambda) (sensor|probe)s?\b/gi,'lambda sensor'],
   [/\bcrank(shaft)?( position)? sensor/gi,'crankshaft sensor'],[/\bcam(shaft)?( position)? sensor/gi,'camshaft sensor'],[/\b(tail ?light|rear lamp|rear tail light|tail lamp)s?\b/gi,'rear light'],[/\bheadlamps?\b/gi,'headlight'],
   [/\bfog ?lamps?\b|\bfoglights?\b/gi,'fog light'],[/\b(number|licen[cs]e) plate (light|lamp)s?\b/gi,'number plate light'],[/\b(tailgate|boot ?lid|boot) (gas )?(struts?|springs?|supports?)\b/gi,'boot struts'],[/\bbonnet (gas )?(struts?|springs?|supports?)\b/gi,'bonnet struts'],
@@ -453,7 +454,12 @@ function partKey(p){return sameWords(String(p||'').toLowerCase()).toLowerCase().
 function isListedPart(p){var k=partKey(p);return PARTS.some(function(x){x.key=x.key||partKey(x.n);return x.key===k||x.key.replace(/^(front|rear) /,'')===k;});}
 // The cheapest listings for these parts are mostly bolts and bits, so ask for a longer list to check
 var ASK={'front coil spring':'Front Suspension Coil Spring','exhaust mount':'Exhaust Rubber Mount','engine undertray':'Under Engine Cover','headlight':'Headlight Headlamp Unit','exhaust front pipe':'Exhaust Link Pipe'};
-function askFor(part){return ASK[String(part).toLowerCase()]||part;}
+// eBay files "wishbone" on its own under ball joints. "Control Arm Wishbone" finds the arms themselves
+function isArmSearch(p){return /\b(wishbones?|(control|suspension) arms?)$/i.test(String(p||'').trim())&&!/trailing/i.test(p);}
+function askFor(part){
+  if(isArmSearch(part))return String(part).trim().replace(/\b(wishbones?|(track )?control arms?|suspension arms?)$/i,'Control Arm Wishbone').replace(/(control arm) (control arm)/i,'$1');
+  return ASK[String(part).toLowerCase()]||part;
+}
 // Fluids and bulbs go by type, not by car, so they are searched without the car
 function skipCar(part){return isListedPart(part)&&isUniversalPart(part)&&!isOilPart(part);}
 function hasBits(part){return isListedPart(part)&&BITS.some(function(b){return b[0].test(part);});}
@@ -503,7 +509,7 @@ function isMirrorBit(title){
 // Mirrors and shock absorbers are sold by side. UK cars: left is the passenger side, right is the driver's side.
 function isShockSearch(p){return /\bshocks?\b|\bstruts?\b/i.test(p)&&!/mount|bearing|boot|bonnet|tailgate|cover|bump|spring|bush|brace|bolt|top/i.test(p);}
 function isCaliperSearch(p){return /\bcalipers?\b/i.test(p)&&!/repair|rebuild|\bkits?\b|carrier|bracket|paint|cover|slid|\bpins?\b|piston|seal|bolt|fitting|hose/i.test(p);}
-function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p)||isCaliperSearch(p);}
+function isSideSearch(p){return isMirrorSearch(p)||isShockSearch(p)||isCaliperSearch(p)||isArmSearch(p);}
 function mirrorSide(title){
   var t=String(title||'').replace(/\b(left|right)[ -]hand[ -]drive\b|\b[lr]hd\b/gi,' ');
   var l=/\bleft\b|\blhs?\b|\bn\/s\b|\bnsf?\b|\bpassenger'?s?\b|\bnear ?-?side\b|\b(front|rear) l\b/i.test(t),r=/\bright\b|\brhs?\b|\bo\/s\b|\bosf?\b|\bdriver'?s?\b|\boff ?-?side\b|\b(front|rear) r\b/i.test(t);
@@ -527,7 +533,7 @@ function isRelevantResult(title, partName){
     if(/\bkits?\b/i.test(title||'')){partName='Clutch Kit';title=clutchKitTitle(title);}
   }
   if(isOilPart(partName))return oilGrades(title).indexOf(oilGrades(partName)[0])!==-1&&!/motor ?cycle|motor ?bike|\bmoto\b|\b[24]t\b|\b(2|4|two|four)[ -]?stroke|scooter|marine|outboard|mower|garden|tractor|gear ?(box)? ?oil|transmission|fork oil|\bused\b|empty|sticker/i.test(title||'');
-  var plain=isListedPart(partName);
+  var plain=isListedPart(partName)||isArmSearch(partName);
   if(plain&&isBit(title||'',partName))return false;
   var t = ' ' + (plain?sameWords(title):title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
   // splash guards, backing plates and disc screws are not brake discs
