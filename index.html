@@ -1069,6 +1069,23 @@ function keepOpen(draw){
   draw();
   ids.forEach(function(id){var m=document.getElementById(id);if(m&&m.hidden&&m.previousElementSibling)m.previousElementSibling.click();});
 }
+// A price far below every other match is often the wrong part or the wrong photo. Pads and discs are left out: cheap brands are normal there.
+var CHEAP_NOTE='Much cheaper than the others. Check the photo and part number before you buy';
+function markCheap(rows,part){
+  rows.forEach(function(r){r.cheapWarn=false;});
+  if(!isSafetyPart(part)||detectSearchType(part)==='partnumber'||/\bpads?\b|\bdis[ck]s?\b|shoes|sensor|switch|\bkits?\b|\bbush|\blinks?\b|hose|cable/i.test(part))return;
+  var groups={};
+  rows.forEach(function(r){
+    if(r.isUsed||r.isGsf||r.isShop||r.isFeed||r.fit!=='match'||isDoubtful(r.fitText)||(isArmSearch(part)&&!partEnd(r.partTitle)))return;
+    var k=mirrorSide(r.partTitle)==='Both'?'pair':'one';(groups[k]=groups[k]||[]).push(r);
+  });
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k],p=g.map(function(r){return Number(r.totalPrice||r.price);}).sort(function(a,b){return a-b;}),n=p.length;
+    if(n<5)return; // too few to know what is normal
+    var mid=n%2?p[(n-1)/2]:(p[n/2-1]+p[n/2])/2;
+    g.forEach(function(r){r.cheapWarn=Number(r.totalPrice||r.price)<mid*0.6;});
+  });
+}
 function orderRows(rows,mode,part,v){
   var safe=isSafetyPart(part);
   // "wishbone" on its own nearly always means the front one
@@ -1839,6 +1856,7 @@ function makeRow(opts){
   if(!opts.isBike&&(isTrade(opts)?isSafetyPart(opts.part):opts.isLive&&isBrakePart(opts.part)))html+='<div class="fit check">'+shapeWarn(opts.part)+'</div>';
   if(opts.isLive&&unitNote(opts.partTitle,opts.part))html+='<div class="fit check">⚠ '+unitNote(opts.partTitle,opts.part)+'</div>';
   if(opts.isLive&&titleDrive(opts.partTitle)&&hasDriveTypes(theCar(),opts.part))html+='<div class="fit check">⚠ '+titleDrive(opts.partTitle)+'</div>';
+  if(opts.cheapWarn)html+='<div class="fit check">⚠ '+CHEAP_NOTE+'</div>';
   if(opts.typeNote)html+='<div class="fit check">⚠ '+TYPE_NOTE+'</div>';
   if(opts.isLive&&canCollect(opts))html+='<div class="collectnote">'+collectNote(opts)+'</div>';
   if(badges)html+='<div class="chips">'+badges+'</div>';
@@ -1922,12 +1940,13 @@ function renderResults(part,v){
   });
   // number, tyre and oil searches have no "best match", so they stay cheapest first with new before used
   function oldOrder(a,b){return a.fit!==b.fit?(a.fit==='match'?-1:1):a.isUsed!==b.isUsed?(a.isUsed?1:-1):rowCost(a,part)-rowCost(b,part);}
+  markCheap(liveRows,part);
   var lowest=liveRows.slice().sort(oldOrder)[0],tabs=sortTabs(liveRows,currentSort,part,v);
   liveRows=canSort(part)?orderRows(liveRows,currentSort,part,v):liveRows.sort(oldOrder);
   // The tick only covers make, model and year. The order stays the same, so kits that name the car still come first
   if(isServiceKit(part)&&kitOilTypes>1)liveRows.forEach(function(r){if(!r.isFeed&&!r.isGsf)r.kitWarn=true;});
   var allCards=[];
-  liveRows.forEach(function(r,i){r.isBike=isMotorbike(v);r.isBest=(r===lowest&&!isDoubtful(r.fitText)&&!(isArmSearch(part)&&!partEnd(r.partTitle))&&!isOilPart(part)&&!isBrakePart(part)&&r.fit==='match'&&r.fitYears&&!r.isUsed&&!r.kitWarn);allCards.push(r);});
+  liveRows.forEach(function(r,i){r.isBike=isMotorbike(v);r.isBest=(r===lowest&&!r.cheapWarn&&!isDoubtful(r.fitText)&&!(isArmSearch(part)&&!partEnd(r.partTitle))&&!isOilPart(part)&&!isBrakePart(part)&&r.fit==='match'&&r.fitYears&&!r.isUsed&&!r.kitWarn);allCards.push(r);});
   // single filters go together, straight after the first full kit
   var singles=allCards.filter(function(r){return r.kitPart;});
   if(singles.length){
