@@ -696,6 +696,7 @@ function wrongRover(title,v){var mine=roverOf(v),named=mine?roverModels(title):[
 function fullModel(make,model){
   var m=String(model||'').trim();
   if(/^mercedes/i.test(make||''))return m.replace(/^([abcegmrsvx])(?:[ -]?class)?(?= (?!\d)|$)/i,function(a,l){return l.toUpperCase()+' Class';});
+  if(/^toyota$/i.test(make||''))return m.replace(/^rav[ -]4\b/i,'RAV4');
   if(/^bmw$/i.test(make||''))return m.replace(/^([1-8])(?: series)?(?= (?!\d)|$)/i,'$1 Series');
   return m;
 }
@@ -792,6 +793,7 @@ function wrongShape(title,v){
 }
 // In a changeover year the reg can't tell us which shape the car is, so say so. Years match the tables on the car pages.
 var CHANGE={
+ 'volkswagen transporter':[[2015,"T5","T6"]],
  'audi a3':[[2012,"8P","8V"],[2020,"8V","8Y"]],
  'audi a4':[[2008,"B7","B8"],[2015,"B8","B9"]],
  'bmw 1 series':[[2011,"E81","F20"],[2019,"F20","F40"]],
@@ -833,7 +835,9 @@ function shapeNote(v,part){
   var mk=normT(v&&v.make).trim(),year=parseInt(v&&v.year,10),nm=modelNames(v||{})[0];
   if(mk==='vw')mk='volkswagen';if(mk==='mercedes')mk='mercedes benz';
   var c=nm&&(CHANGE[mk+' '+nm]||[]).filter(function(x){return x[0]===year;})[0];
-  if(!c||isUniversalPart(part)||isFluidPart(part)||isTyreSearch(part)||detectSearchType(part)==='partnumber')return '';
+  if(isUniversalPart(part)||isFluidPart(part)||isTyreSearch(part)||detectSearchType(part)==='partnumber')return '';
+  if(mk==='mercedes benz'&&nm==='sprinter'&&!c)return '<strong>Check your van\'s weight.</strong> These match a 3.5 tonne Sprinter. Lighter and heavier ones can have different brakes and suspension, so match the part number.';
+  if(!c)return '';
   var w=String(v.model||'').split(' ');
   return '<strong>Check which shape you have.</strong> A '+year+' '+esc(v.make+' '+w[0]+(/^(series|class)$/i.test(w[1]||'')?' '+w[1]:''))+' can be the '+c[1]+' or the '+c[2]+', and many parts are different.';
 }
