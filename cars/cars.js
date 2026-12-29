@@ -1114,6 +1114,7 @@ var make=box.dataset.make,model=box.dataset.model;
 if(box.dataset.part)part=box.dataset.part; // car and part pages
 function note(t){out.innerHTML='<p class="note">'+t+'</p>';}
 function goTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
+function theCar(){return {year:yr.value,make:make,model:model,raw:{}};} // the matching rules ask which car this is
 function trackClick(s,p){try{fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(s)+'&part='+encodeURIComponent(p)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true});}catch(x){}}
 window.goTo=goTo;window.trackClick=trackClick;window.toggleMore=toggleMore;
 async function go(){
