@@ -1360,7 +1360,7 @@ function hasBits(part){return isListedPart(part);} // always check the longer li
 // The electric handbrake motor on its own is not a caliper. "Caliper with motor" still is
 function isCaliperMotor(title){return /\bmotors?\b|\bactuator\b/i.test(String(title||'').replace(/(\b(with|without|w\/o?|inc(l|luding)?|no|plus|and)\b|&|\+)\.?\s*([\w-]+\s+){0,3}(motors?|actuator)\b/gi,' '));}
 // More bits found by checking every part on the site (Dec 2026). "Flywheel with bolts" is still a flywheel, so extras after with, + or & are taken out first
-var BITS2=[[/^radiator$/i,/\bcondenser\b/i],[/wheel bearing$/i,/\bcirclips?\b/i],[/steering rack$/i,/\b(thrust|pressure) piece\b/i],[/suspension arm$/i,/\bfitting kit\b|\bmounting(s| kit)\b/i],[/coil spring$/i,/\b(supports?|seats?|pads?|cap|isolator|compressor)\b/i],[/^abs ring$/i,/\bbearing\b/i],[/flexi pipe$/i,/\bbrakes?\b|\bshower\b|\btap\b/i],[/door lock actuator$/i,/\b(tailgate|liftgate|boot|trunk|bonnet)\b/i],[/window switch$/i,/\blogo\b/i],[/rocker cover gasket$/i,/\bsealant\b/i],[/side indicator$/i,/\b(bulbs?|smd|580|581|501|w5w|py21w|p21)\b/i],[/crankshaft pulley$/i,/\b(bolts?|screws?|tool|seal)\b/i],[/flywheel$/i,/\b(bolts?|screws?|tool)\b/i],[/clutch master cylinder$/i,/\b(tube|pipe|hose|repair|seals?|pedal)\b/i],[/brake master cylinder$/i,/\bexpansion tank\b|\b(repair|seals?)\b|^\W*(\w+ ){0,2}reservoir\b/i],[/brake servo$/i,/\b(wiring|loom|harness|repair)\b/i],
+var BITS2=[[/^air filter$/i,/\b(cabin|pollen|interior|passenger compartment)\b|\ba\/?c (air )?filter\b|\bair ?con/i],[/^alternator$/i,/\balternator,? (over-?run(ning)? )?(free-?wheel|pulley|clutch|belt|regulator|brush(es)?|bracket|bearing)\b|\bfree-?wheel (clutch|pulley) (for|fits)\b/i],[/^headlight$/i,/\blevell?ing (actuator|control|sensor|switch|adjuster)\b/i],[/^spark plugs?$/i,/\b(sxs|nsc ?50|motor ?cycle|motor ?bike|scooter|quad bike|mower|chainsaw|strimmer)\b/i],[/^radiator$/i,/\bcondenser\b/i],[/wheel bearing$/i,/\bcirclips?\b/i],[/steering rack$/i,/\b(thrust|pressure) piece\b/i],[/suspension arm$/i,/\bfitting kit\b|\bmounting(s| kit)\b/i],[/coil spring$/i,/\b(supports?|seats?|pads?|cap|isolator|compressor)\b/i],[/^abs ring$/i,/\bbearing\b/i],[/flexi pipe$/i,/\bbrakes?\b|\bshower\b|\btap\b/i],[/door lock actuator$/i,/\b(tailgate|liftgate|boot|trunk|bonnet)\b/i],[/window switch$/i,/\blogo\b/i],[/rocker cover gasket$/i,/\bsealant\b/i],[/side indicator$/i,/\b(bulbs?|smd|580|581|501|w5w|py21w|p21)\b/i],[/crankshaft pulley$/i,/\b(bolts?|screws?|tool|seal)\b/i],[/flywheel$/i,/\b(bolts?|screws?|tool)\b/i],[/clutch master cylinder$/i,/\b(tube|pipe|hose|repair|seals?|pedal)\b/i],[/brake master cylinder$/i,/\bexpansion tank\b|\b(repair|seals?)\b|^\W*(\w+ ){0,2}reservoir\b/i],[/brake servo$/i,/\b(wiring|loom|harness|repair)\b/i],
   [/cv joint$/i,/\b(nuts?|circlip|snap ring)\b/i],[/thermostat$/i,/\bflange\b/i],[/water pump$/i,/\baux(il+iary|illary)?\b|\badditional\b/i],[/oil cooler$/i,/\b(transmission|gear ?box)\b/i],[/wiper blades?$/i,/\brefills?\b/i],[/fuel pump$/i,/\bhand\b|\btappet\b|\bpump ?ball\b|\buniversal\b|\bcarburett?or\b/i],[/turbo hose$/i,/\b(clamps?|banjo|bolts?|grease|oil)\b/i],
   [/exhaust front pipe$/i,/\bcent(re|er) exhaust\b|\bpipe cent(re|er)\b/i],[/centre silencer$/i,/\bno silencer\b/i],[/front wing$/i,/\b(inner|spacer|rings?)\b/i],[/power steering pump$/i,/\bguide plate\b/i],[/radiator fan$/i,/\bfan clutch\b|\bviscous\b|\b(control (module|unit)|resistor|relay)\b/i],[/axle bush$/i,/\bfront\b/i],[/fuel injector$/i,/\bdecouplers?\b/i],
   [/throttle body$/i,/\bbolts?\b/i],[/turbocharger$/i,/\b(diverter|dump) valve\b/i],[/sump plug$/i,/\bservice kit\b|\bfilters?\b/i],[/clutch plate$/i,/\bbolts?\b/i],[/clutch release bearing$/i,/\b(arm|fork|pivot)\b/i],[/window regulator$/i,/\bjaws?\b/i],[/tyre pressure sensor$/i,/\b(repair|service|valve) kit\b/i],
@@ -1382,7 +1382,7 @@ function isWearPart(p){return /\bbrake (pad|dis[ck]|shoe)s?\b|\b(oil|air|cabin|p
 function isFluidPart(p){return (isOilPart(p)||/engine oil|gearbox oil|adblue|screen ?wash|fluid|coolant|antifreeze/i.test(p))&&!/sensor|pump|hose|pipe|tank|reservoir|bottle|cap\b|filter|cooler|flange|switch|valve/i.test(p);}
 // Whole bumpers, not the crash bar behind it, the lip under it, or brackets, guards and trims.
 // "Bumper kit with grilles" is still a bumper, so anything after with, + or & doesn't count against it.
-var BUMPER_BIT=/\bwiring\b|\bloom\b|\bharness\b|reinforc|crash ?(bar|beam)|impact ?(bar|beam)|\bbeam\b|cross ?member|\bcarrier\b|slam panel|\blips?\b|splitter|spoiler|valance|diffuser|deflector|under ?tray|\bskirt\b|\bguards?\b|protector|protection|\bmount(s|ings?)?\b|brackets?|\bclips?\b|\bbolts?\b|\btrims?\b|surrounds?|\bstrips?\b|mould(ing)?s?\b|\bcorner\b|\binserts?\b|\btow(ing)?\b|sticker|badge|\bsensors?\b|absorber|\bfoam\b|\bgrill(e|es|s)?\b|\bvents?\b|\bsupports?\b|repair|\bducts?\b|\breflectors?\b|\bhooks?\b|\bbelly pan\b|\b(upper|lower) panel\b|\bbumper parts\b|\bhole cover\b|\bretainers?\b|\bholders?\b|\bfixings?\b|\bfasteners?\b|\bair guide\b|\b(lower|centre|center|middle) section\b|\blevers?\b|\bpivot\b|\bmold(ing)?s?\b|\b2056202034\b/i;
+var BUMPER_BIT=/\bwiring\b|\bloom\b|\bharness\b|reinforc|crash ?(bar|beam)|impact ?(bar|beam)|\bbeam\b|cross ?member|\bcarrier\b|slam panel|\blips?\b|splitter|spoiler|valance|diffuser|deflector|under ?tray|\bskirt\b|\bguards?\b|protector|protection|\bmount(s|ings?)?\b|brackets?|\bclips?\b|\bbolts?\b|\btrims?\b|surrounds?|\bstrips?\b|mould(ing)?s?\b|\bcorner\b|\binserts?\b|\btow(ing)?\b|sticker|badge|\bsensors?\b|absorber|\bfoam\b|\bgrill(e|es|s)?\b|\bvents?\b|\bsupports?\b|repair|\bducts?\b|\breflectors?\b|\bhooks?\b|\bbelly pan\b|\b(upper|lower) panel\b|\bbumper parts\b|\bhole cover\b|\bretainers?\b|\bholders?\b|\bfixings?\b|\bfasteners?\b|\bair guide\b|\b(lower|centre|center|middle) section\b|\blevers?\b|\bpivot\b|\bmold(ing)?s?\b|\b2056202034\b|\bbumper side\b/i;
 function isBumperSearch(p){return /\bbumpers?\b/i.test(p)&&!BUMPER_BIT.test(p)&&!/cover/i.test(p);}
 function isBumperBit(title){
   var t=String(title||'');
@@ -1405,6 +1405,7 @@ function isMirrorSearch(p){return /\b(door|wing|side) mirrors?\b/i.test(p)&&!MIR
 function isMirrorBit(title){
   var t=String(title||'');
   if(!/mirror/i.test(t)||/rear ?view|interior|blind ?spot|towing|baby|dash ?cam/i.test(t))return true;
+  if(/\bmirrors?( base)? (rubber|gaskets?|seals?|shell|protectors?|guards?)\b|\bmirror covers? (for|fits?)\b|\bgaskets?\b|\banti-?theft\b/i.test(t))return true;
   if(/\bcover caps?\b|\bmirror (cover )?caps?\b|\bcaps covers?\b/i.test(t))return true;
   if(/\b(fold(ing)?|mirror|adjust\w*) (motor|actuator)|control (unit|module)|\bwiring\b|\bloom\b|\bharness\b/i.test(t))return true;
   if(/\bglass\b/i.test(t)&&!/\b(with|inc|incl|including)\b.{0,12}glass|complete/i.test(t))return true;
@@ -1629,7 +1630,11 @@ function engineCheck(title,v){
 }
 // Shapes by year. If a title names a shape of this model and none of them were on sale in the car's year, it's wrong.
 // [mark number or 0, letter, chassis codes, first year, last year]. Years overlap on purpose at changeovers.
-var SHAPES={'ford fiesta':[[1,'','',1976,1983],[2,'','',1983,1989],[3,'','',1989,1997],[4,'','',1995,2003],[5,'','',2001,2009],[6,'','',2002,2018],[7,'','',2008,2018],[8,'','',2017,2030]], // sellers call the 2008-2017 car both Mk6 and Mk7
+var SHAPES={
+ 'honda civic':[[7,'','eu ep ep1 ep2 ep3',2000,2006],[8,'','fn fn1 fn2 fn3 fn4 fd',2005,2012],[9,'','fb',2011,2017],[10,'','fc fc1 fk6 fk7 fk8',2016,2022],[11,'','fl fe',2021,2099]],
+ 'kia sportage':[[1,'','',1993,2004],[2,'','je km',2004,2010],[3,'','sl',2010,2016],[4,'','ql',2015,2022],[5,'','nq5',2021,2099]],
+ 'hyundai i10':[[1,'','pa',2007,2014],[2,'','ba ia',2013,2020]],
+ 'peugeot 208':[[1,'','',2012,2020],[2,'','',2019,2099]],'ford fiesta':[[1,'','',1976,1983],[2,'','',1983,1989],[3,'','',1989,1997],[4,'','',1995,2003],[5,'','',2001,2009],[6,'','',2002,2018],[7,'','',2008,2018],[8,'','',2017,2030]], // sellers call the 2008-2017 car both Mk6 and Mk7
 
  'suzuki swift':[[3,"","rs413 rs415 rs416 ez mz fz nz",2005,2017],[4,"","fz nz",2010,2017],[4,"","",2017,2024],[5,"","az",2017,2024],[6,"","zc zd",2024,2099]],
  'renault clio':[[1,'','',1990,1998],[2,'','',1998,2006],[3,'','',2005,2013],[4,'','',2012,2020],[5,'','',2019,2099]],
@@ -1649,16 +1654,27 @@ var SHAPES={'ford fiesta':[[1,'','',1976,1983],[2,'','',1983,1989],[3,'','',1989
  'nissan juke':[[0,'','f15',2010,2020],[0,'','f16',2019,2099]],
  'toyota prius':[[0,'','w2 xw20 nhw20',2003,2010],[0,'','w3 xw30 zvw30',2009,2016],[0,'','w5 xw50 zvw50',2015,2023]]
 };
+// Four Minis were on sale at once, and sellers name them by code. Codes for a different body or an older car are wrong
+function wrongMini(title,v){
+  if(!/^(bmw )?mini$/.test(normT(v&&v.make).trim()))return false;
+  var y=parseInt(v.year,10),c=(String(title||'').toUpperCase().match(/\b[RF](5[0-9]|6[0-9])\b/g)||[]).filter(function(x){return /^(R5[0235-9]|R6[01]|F5[4-7]|F60)$/.test(x);}),m=normT(v.model);
+  if(!y||!c.length)return false;
+  var Y={R50:[2001,2006],R53:[2001,2006],R52:[2004,2009],R55:[2007,2015],R56:[2006,2014],R57:[2008,2016],R58:[2011,2015],R59:[2011,2015],R60:[2010,2017],R61:[2012,2017],F54:[2015,2099],F55:[2013,2099],F56:[2013,2099],F57:[2015,2099],F60:[2016,2099]};
+  var body=/countryman/.test(m)?/R60|F60/:/paceman/.test(m)?/R61/:/clubman/.test(m)?/R55|F54/:/convertible|cabrio/.test(m)?/R52|R57|F57/:/coupe/.test(m)?/R58/:/roadster/.test(m)?/R59/:/hatch/.test(m)?/R50|R53|R56|F55|F56/:/R5[02367]|F5[567]/;
+  return !c.some(function(x){return body.test(x)&&y>=Y[x][0]&&y<=Y[x][1];});
+}
 var ROMAN={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8};
 function wrongShape(title,v){
+  if(wrongMini(title,v))return true;
   var mk=normT(v&&v.make).trim(),year=parseInt(v&&v.year,10),nm=modelNames(v)[0];
   if(mk==='vw')mk='volkswagen';if(mk==='mercedes')mk='mercedes benz';
   var list=nm&&SHAPES[mk+' '+nm];
   if(!list||!year)return false;
-  if(titleYears(title).some(function(r){return !r[2]&&year>=r[0]&&year<=r[1];}))return false; // makers and sellers count marks differently: a full year range settles it
+  // Europe kept selling the old Clio beside the new one, and the UK didn't, so a year range doesn't settle it for these
+  if(!/^(renault clio|kia sportage|honda civic)$/.test(mk+' '+nm)&&titleYears(title).some(function(r){return !r[2]&&year>=r[0]&&year<=r[1];}))return false; // makers and sellers count marks differently: a full year range settles it
   var w=normT(title.replace(/\u2160/g,' i ').replace(/\u2161/g,' ii ').replace(/\u2162/g,' iii ').replace(/\u2163/g,' iv ').replace(/\u2164/g,' v ').replace(/\u2165/g,' vi ')).trim().split(' '),last=nm.split(' ').pop(),marks={},codes={},letters={},n=0,i,j,m;
   for(i=0;i<w.length;i++){
-    if((m=w[i].match(/^mk(\d|[iv]+)$/))){var a=ROMAN[m[1]]||parseInt(m[1],10);if(a){marks[a]=1;n++;}}
+    if((m=w[i].match(/^mk(\d{1,2}|[iv]+)$/))){var a=ROMAN[m[1]]||parseInt(m[1],10);if(a){marks[a]=1;n++;}}
     if(w[i]==='mk'||w[i]==='mark'){for(j=i+1;j<w.length&&(ROMAN[w[j]]||/^[1-8]$/.test(w[j]));j++){marks[ROMAN[w[j]]||+w[j]]=1;n++;}}
     if(w[i]===last&&w[i+1]){for(j=i+1;j<w.length&&ROMAN[w[j]]&&(w[j]!=='i'||w[j+1]==='ii');j++){marks[ROMAN[w[j]]]=1;n++;}if(/^[a-l]$/.test(w[i+1])&&w[i+1]!=='i')letters[w[i+1]]=1;}
     codes[w[i]]=1;
@@ -1733,7 +1749,7 @@ function marksOf(title,v){
     for(j=0;j<w.length;j++){
       x=w[j].replace(/^mk/,'');
       if(!x||x==='mark')continue;
-      if(/^[1-9]$/.test(x))nums.push(+x);else if(ROMAN[x])nums.push(ROMAN[x]);else break;
+      if(/^[1-9]$/.test(x)||/^mk1[0-2]$/.test(w[j]))nums.push(+x);else if(ROMAN[x])nums.push(ROMAN[x]);else break;
     }
     if(nums.length)for(j=Math.min.apply(null,nums);j<=Math.max.apply(null,nums);j++)out.push(j);
     return true;
