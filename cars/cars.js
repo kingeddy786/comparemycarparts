@@ -146,6 +146,15 @@ function spellNote(typed,part){return typed?'<div class="fitnote note">Showing r
 // GSF prices many brake discs one at a time, while eBay sellers mostly sell pairs
 var DISC_NOTE='Price for 1 disc, you need 2';
 function isSingleDisc(title,part){return /\bdis[ck]s?\b/i.test(part)&&/\bsingle\b/i.test(title||'')&&/\bdis[ck]\b/i.test(title||'');}
+// "Pair" or "2x" is a pair. A title that only says "Brake Disc" could be either, so say so rather than guess
+var DISC_ASK='The shop doesn\'t say if this is for 1 disc or 2. Check before you buy';
+function discCount(title,part){
+  var t=String(title||'');
+  if(!/\bbrake dis[ck]s?$/i.test(String(part||'').trim())||!/\bdis[ck]s?\b/i.test(t)||isBundle(t,part))return '';
+  if(isSingleDisc(t,part))return 'one';
+  if(/\bpairs?\b|\b(2|two) ?(x|pcs?|pieces?)\b|\bx ?2\b|\b2 (front |rear |vented |solid |coated )*(brake )?dis[ck]s\b/i.test(t))return 'pair';
+  return /\bdis[ck]s\b|\bset\b/i.test(t)?'':'ask';
+}
 // Shock absorbers are often sold for one side only. Only said when the title makes it clear.
 var SHOCK_NOTE='Price for 1 side. They are usually changed in pairs';
 function isSingleShock(title,part){
@@ -163,7 +172,7 @@ function isMmw(r){return !!r.isShop&&((r.sup&&r.sup.n)||r.supplier)==='My Motor 
 function canCollect(r){return (!!r.isGsf||isMmw(r))&&!!r.inStock;}
 function collectNote(r){return isMmw(r)?'Free Click &amp; Collect from selected stores in England and Wales. Wait for their ready message before you go. <a href="'+esc(MMW_STORES)+'" target="_blank" rel="sponsored noopener">Find a store</a>':esc(COLLECT_NOTE);}
 function gsfDelivery(price){return Number(price)>25?'Free delivery over £25':'Delivery extra under £25';}
-function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';if(isArmSearch(part)){var e=partEnd(title).toLowerCase()||'front or rear?';return m==='Left'||m==='Right'?e+', '+m.toLowerCase()+' side':e;}return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
+function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';if(isArmSearch(part)){var e=partEnd(title).toLowerCase()||'front or rear?';return m==='Left'||m==='Right'?e+', '+m.toLowerCase()+' side':e;}var dc=discCount(title,part);if(dc==='pair')return 'for a pair';if(dc==='ask')return '1 or 2? Check';return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
 // A clutch with a flywheel in the box costs far more than a clutch alone, so say so
 var ARM_NOTE='Title doesn\'t make clear if this is a front or rear arm. Check before you buy';
 var FLY_NOTE='Includes a flywheel, so it costs more than a clutch on its own';
@@ -171,10 +180,10 @@ function hasFlywheel(title,part){
   var t=String(title||'');
   return /\bclutch (kit|plate|disc)/i.test(part)&&!/flywheel/i.test(part)&&!/\b(without|no|not|excl\w*|less) (\w+ ){0,3}fly ?wheel|fly ?wheel (not|bolts?|conversion only)/i.test(t)&&/(\b(with|inc\w*|and|plus)\b|&|\+) ?(\w+ ){0,3}(fly ?wheel|dmf\b)|\bfly ?wheel\b.{0,12}\b(clutch|kit|inc\w*)/i.test(t);
 }
-function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:isSingleShock(title,part)?SHOCK_NOTE:hasFlywheel(title,part)?FLY_NOTE:isArmSearch(part)&&!partEnd(title)?ARM_NOTE:'';}
+function unitNote(title,part){return isSingleDisc(title,part)?DISC_NOTE:discCount(title,part)==='ask'?DISC_ASK:isSingleShock(title,part)?SHOCK_NOTE:hasFlywheel(title,part)?FLY_NOTE:isArmSearch(part)&&!partEnd(title)?ARM_NOTE:'';}
 // Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
-function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)?2:1);}
+function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)||discCount(r.partTitle,part)==='ask'?2:1);} // if the title doesn't say, assume 1 disc, so it can't beat a real pair
 // "Top rated": most sold on eBay, only from sellers with 99%+ positive feedback. Every number comes from eBay, never filled in.
 var TOP_SOLD=50,infoRun=0;
 // Discs and pads sold together, or a filter in a kit, is not a fair pick for someone who asked for one of them
