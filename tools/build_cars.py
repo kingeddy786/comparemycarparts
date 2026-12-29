@@ -86,7 +86,7 @@ def page(title,desc,path,body,ld):
 <script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script></head><body>
 <div class="top"><a class="logo" href="/">Compare<span>MyCarParts.com</span></a></div>
 <main>{body}</main>
-<footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer></body></html>
+<footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{{"token": "7d1b8e3e13f94aa7beca41dcca063d63"}}'></script><!-- End Cloudflare Web Analytics --></body></html>
 """
 # Remember every page as it was, so the sitemap only gives a new date to pages that really changed
 PAGES=lambda:['index.html','contact.html','privacy.html','terms.html']+_gl.glob('cars/**/index.html',recursive=True)
