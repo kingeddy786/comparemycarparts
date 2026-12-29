@@ -3,9 +3,6 @@ on:
   schedule:
     - cron: '23 5 * * *'
   workflow_dispatch:
-  push:
-    branches: [seo1]
-    paths: ['tools/part_numbers.py','tools/refresh_prices.py','.github/workflows/prices.yml']
 permissions:
   contents: write
   pages: write
