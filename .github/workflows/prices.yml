@@ -1,0 +1,29 @@
+name: Daily prices on car pages
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [seo1]
+    paths: ['tools/part_numbers.py','tools/refresh_prices.py','.github/workflows/prices.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/refresh_prices.py
+      - run: python3 tools/build_cars.py && node --check cars/cars.js
+      - name: Save and publish if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="Daily prices" -c user.email="noreply@github.com" commit -qm "Daily prices"
+          git pull -q --rebase
+          git push
+          if [ "$GITHUB_REF_NAME" = "main" ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"; fi
