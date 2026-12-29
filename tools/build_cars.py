@@ -86,10 +86,10 @@ def page(title,desc,path,body,ld):
 <script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script></head><body>
 <div class="top"><a class="logo" href="/">Compare<span>MyCarParts.com</span></a></div>
 <main>{body}</main>
-<footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{{"token": "7d1b8e3e13f94aa7beca41dcca063d63"}}'></script><!-- End Cloudflare Web Analytics --></body></html>
+<footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/guides/">Guides</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{{"token": "7d1b8e3e13f94aa7beca41dcca063d63"}}'></script><!-- End Cloudflare Web Analytics --></body></html>
 """
 # Remember every page as it was, so the sitemap only gives a new date to pages that really changed
-PAGES=lambda:['index.html','contact.html','privacy.html','terms.html']+_gl.glob('cars/**/index.html',recursive=True)
+PAGES=lambda:['index.html','contact.html','privacy.html','terms.html']+_gl.glob('cars/**/index.html',recursive=True)+_gl.glob('guides/**/index.html',recursive=True)
 def bare(f): return _re.sub(r'\?v=[0-9a-f]{10}|data-checked="[^"]*"|checked \d+ \w+ \d{4}','',open(f,encoding='utf8').read())
 import subprocess
 def was(f):
@@ -157,13 +157,15 @@ for c in C:
 {'<h2>Popular '+E(name)+' parts</h2><ul class="cars">'+''.join(f'<li><a href="/cars/{q[0]}/{q[1].lower().replace(" ","-")}/">{E(q[1])}</a></li>' for q in PP if q[0]==slug(c))+'</ul>' if any(q[0]==slug(c) for q in PP) else ''}<h2>Parts for other cars</h2><ul class="cars">{others}</ul><script src="/cars/cars.js" defer></script>"""
     os.makedirs('.'+path,exist_ok=True)
     open('.'+path+'index.html','w',encoding='utf8').write(page(f"{name} Parts: Compare Prices by Year",f"Compare live prices on {name} brake pads, discs, filters and more. Choose your year, see parts listed for your car, and check which shape you have.",path,body,crumbs([('Home','/'),('Parts by car','/cars/'),(name,path)])))
+import sys; sys.path.insert(0,'tools')
+from guides import GUIDES
 ppurl=lambda q:f"/cars/{q[0]}/{q[1].lower().replace(' ','-')}/"
 for q in PP:
     key,part,yr0,h,intro,checks,ques,ans=q; c=next(x for x in C if slug(x)==key); name=f"{c[1]} {c[2]}"; path=ppurl(q); low=part.lower()
     yrs=''.join(f'<option{" selected" if y==yr0 else ""}>{y}</option>' for y in range(c[4],c[3]-1,-1))
     shapes=''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a,b in c[5])
     sib=[(x[3],ppurl(x)) for x in PP if x[0]==key and x is not q]; oth=[(x[3],ppurl(x)) for x in PP if x[0]!=key and x[1]==part]
-    links=''.join(f'<li><a href="{u}">{E(n)}</a></li>' for n,u in [(f'All {name} parts',f'/cars/{key}/')]+sib+oth[:4])
+    links=''.join(f'<li><a href="{u}">{E(n)}</a></li>' for n,u in [(f'All {name} parts',f'/cars/{key}/')]+sib+oth[:4]+[(g[1],f'/guides/{g[0]}/') for g in GUIDES if g[4]==part])
     ld=[crumbs([('Home','/'),('Parts by car','/cars/'),(name,f'/cars/{key}/'),(part,path)])]
     body=f"""<div class="crumb"><a href="/">Home</a> › <a href="/cars/">Parts by car</a> › <a href="/cars/{key}/">{E(name)}</a> › {E(part)}</div>
 <h1>{E(h)}: compare prices</h1><p>{E(intro)}</p>
@@ -180,6 +182,17 @@ for q in PP:
     open('.'+path+'index.html','w',encoding='utf8').write(page(f"{h}: Compare UK Prices",f"Compare {name} {low} prices from eBay, GSF, My Motor World and Demon Tweeks. Choose your year and see what to check first." if part.endswith('s') else f"Compare {name} {low} prices from eBay, GSF, My Motor World and Demon Tweeks. Choose your year and see what to check first.",path,body,ld[0]))
 body='<div class="crumb"><a href="/">Home</a> › Parts by car</div><h1>Compare car parts by car</h1><p>Choose your car, then your year and part, to compare prices from eBay, GSF Car Parts, My Motor World and Demon Tweeks. No reg needed.</p><ul class="cars">'+''.join(f'<li><a href="{u}">{E(n)}</a></li>' for n,u in sorted(names))+'</ul><h2>Car not listed?</h2><p><a href="/">Search with your reg</a>. That works for most UK cars.</p>'
 open('cars/index.html','w',encoding='utf8').write(page('Car Parts by Car: Compare UK Prices','Choose your car to compare live prices on brakes, filters, clutches and more. No reg needed.','/cars/',body,crumbs([('Home','/'),('Parts by car','/cars/')])))
+# Help pages
+for g in GUIDES:
+    gs,gt,gd,gl,gp,gb,gk,gx=g; path=f'/guides/{gs}/'; q=gp.replace(' ','%20')
+    ctab=f'<div class="find"><label>Know what you need?</label><p>Put in your reg and we\'ll show prices for your car.</p><a class="btn" href="/?part={q}">{E(gb)}</a></div>'
+    more=''.join(f'<li><a href="/cars/{u}/">{E(n)}</a></li>' for u,n in gk)+''.join(f'<li><a href="/guides/{x[0]}/">{E(x[1])}</a></li>' for x in GUIDES if x is not g)
+    body=f'<div class="crumb"><a href="/">Home</a> › <a href="/guides/">Guides</a> › {E(gt)}</div><h1>{E(gt)}</h1>{gx}{ctab}<h2>Read next</h2><ul class="cars">{more}</ul>'
+    os.makedirs('.'+path,exist_ok=True)
+    ld={"@context":"https://schema.org","@graph":[{k:v for k,v in crumbs([('Home','/'),('Guides','/guides/'),(gt,path)]).items() if k!='@context'},{"@type":"Article","headline":gt,"description":gd,"mainEntityOfPage":B+path,"publisher":{"@type":"Organization","name":"CompareMyCarParts.com","url":B+"/"},"author":{"@type":"Organization","name":"CompareMyCarParts.com","url":B+"/"}}]}
+    open('.'+path+'index.html','w',encoding='utf8').write(page(gt,gd,path,body,ld))
+body='<div class="crumb"><a href="/">Home</a> › Guides</div><h1>Car parts guides</h1><p>Short, plain answers to help you order the right part first time.</p>'+''.join(f'<h2><a href="/guides/{g[0]}/">{E(g[1])}</a></h2><p>{E(g[3])}</p>' for g in GUIDES)
+os.makedirs('guides',exist_ok=True); open('guides/index.html','w',encoding='utf8').write(page('Car Parts Guides in Plain English','Short, plain answers on brake discs, clutch kits, wheel bearings and more, so you order the right part first time.','/guides/',body,crumbs([('Home','/'),('Guides','/guides/')])))
 # shared fitment rules are copied from index.html so both searches always agree
 s=open('index.html',encoding='utf8').read()
 def cut(a,b): i=s.index(a); return s[i:s.index(b,i)]
@@ -279,8 +292,8 @@ open('cars/cars.js','w',encoding='utf8').write(js)
 import hashlib,glob
 ver=hashlib.sha256(js.encode()).hexdigest()[:10]
 cver=hashlib.sha256(open('cars/cars.css','rb').read()).hexdigest()[:10]
-for f in ['cars/index.html']+glob.glob('cars/*/index.html')+glob.glob('cars/*/*/index.html'):
+for f in ['cars/index.html']+glob.glob('cars/*/index.html')+glob.glob('cars/*/*/index.html')+glob.glob('guides/**/index.html',recursive=True):
     h=open(f,encoding='utf8').read(); open(f,'w',encoding='utf8').write(h.replace('src="/cars/cars.js"',f'src="/cars/cars.js?v={ver}"').replace('href="/cars/cars.css"',f'href="/cars/cars.css?v={cver}"'))
-urls=[('/','daily','1.0'),('/cars/','weekly','0.8')]+[(u,'weekly','0.7') for _,u in names]+[(ppurl(q),'weekly','0.7') for q in PP]+[('/contact.html','monthly','0.4'),('/privacy.html','yearly','0.2'),('/terms.html','yearly','0.2')]
+urls=[('/','daily','1.0'),('/cars/','weekly','0.8')]+[(u,'weekly','0.7') for _,u in names]+[(ppurl(q),'weekly','0.7') for q in PP]+[('/guides/','weekly','0.6')]+[(f'/guides/{g[0]}/','monthly','0.6') for g in GUIDES]+[('/contact.html','monthly','0.4'),('/privacy.html','yearly','0.2'),('/terms.html','yearly','0.2')]
 open('sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{B}{u}</loc><lastmod>{lastmod(u)}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n' for u,f,p in urls)+'</urlset>\n')
 print(len(C),'car pages,',len(PP),'part pages')
