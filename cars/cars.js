@@ -1134,6 +1134,10 @@ out.addEventListener('click',function(e){
   if(e.target.tagName==='IMG'&&!e.target.classList.contains('glogo'))openPic(e.target);
   if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}
 });
+// Never show old prices: hide the table if the morning update has stopped for more than 4 days
+var pt=document.getElementById('ptab');
+if(pt){if(Date.now()-Date.parse(pt.dataset.checked)>4*864e5)pt.hidden=true;
+pt.addEventListener('click',function(e){var a=e.target.closest('.plk');if(a){try{fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(a.dataset.s)+'&part='+encodeURIComponent(a.dataset.p)+'&vehicle='+encodeURIComponent(make+' '+model),{keepalive:true});}catch(x){}}});}
 window._cars={fitOf:fitOf};
 if(part&&yr.value)go();
 })();
