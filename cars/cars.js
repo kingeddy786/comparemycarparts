@@ -606,6 +606,13 @@ function corsaMix(title){var v=typeof vehicle!=='undefined'&&vehicle;if(typeof t
   return !!v&&parseInt(v.year,10)>=2020&&/vauxhall/i.test(v.make||'')&&/^corsa\b/i.test(v.model||'')&&(OLD_CORSA.test(String(title||''))
     // naming its old General Motors cousins, and no Peugeot, Citroen or Corsa F, means the older Corsa
     ||(/\b(adam|astra|meriva|zafira|insignia|corsavan|vectra|agila|chevrolet|cruze|saab|punto|alfa|fiat)\b/i.test(title||'')&&!/\b(peugeot|citro\S*|ds\d?|psa|208|2008|grandland|crossland|corsa[ -]?f|mk ?(5|v|f)|(2019|2020) ?(-|on|to|>|\+))/i.test(title||'')&&!/\b(bulbs?|wiper blades?|universal|battery|mud ?flaps?|tpms|tyre|wheel trims?|engine oil)\b/i.test(title||'')));}
+// "Front Left Caliper with Carrier" is a whole caliper. Sellers leave out "brake", and extras after with, + or & don't make it a bit
+function caliperTitle(title){
+  var t=String(title||'');
+  t=t.replace(/(\bcalipers?\b.*?)(\b(with|w\/|inc(l|luding|ludes)?|plus|and)(?![a-z])\.?|&|\+)\s*((new|fitting|mounting|the|its)\s+)*(carriers?|brackets?|bolts?|clips?|pins?|pistons?)\b/gi,'$1 ');
+  if(!/\bbrak(e|es|ing)\b/i.test(t)&&/\b(front|rear|left|right|nearside|offside|n\/s|o\/s)\b/i.test(t)&&!/\b(vernier|digital|hangers?|gauge)\b/i.test(t))t=t.replace(/\bcaliper/i,'Brake Caliper');
+  return t;
+}
 function isRelevantResult(title, partName){
   if(isTyreSearch(partName))return isRealTyre(title,partName);
   if(isMirrorSearch(partName))return !isMirrorBit(title);
@@ -640,6 +647,7 @@ function isRelevantResult(title, partName){
   if(/^coolant antifreeze$/i.test(partName))return /\bcoolant\b|\banti[ -]?freeze\b/i.test(title||'')&&!/\b(testers?|tank|caps?|hoses?|pump|sensor|flush|bottle cap|screen ?wash|de-?icer|motor ?cycle|central heating|caravan)\b/i.test(title||'');
   if(/^sump plug$/i.test(partName))title=String(title||'').replace(/\b(with|and|w)\b[\w -]*\b(washers?|seals?|o ?-?rings?|gaskets?)\b/gi,' ');
   if(/^gear linkage$/i.test(partName))title=String(title||'').replace(/\bbush(es|ing)?\b/gi,' ');
+  if(isCaliperSearch(partName))title=caliperTitle(title);
   if(plain&&isBit(title||'',partName))return false;
   if(corsaMix(title,partName))return false;
   var t = ' ' + (plain?sameWords(title):title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
