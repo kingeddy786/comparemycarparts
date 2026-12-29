@@ -3,6 +3,7 @@ Each number passed the site's own fit check for that shape in Dec 2026. One line
 A number seen on shapes that don't share parts is dropped by clean(), because sellers sometimes list a part for the wrong shape.
 GROUPS: shapes that do share parts (same letter = shared). Anything not listed shares nothing."""
 P='Front Brake Pads';D='Front Brake Discs';O='Oil Filter';K='Clutch Kit'
+KIND={P:r'brake pad',D:r'brake disc',O:r'oil filter',K:r'clutch kit'}
 GROUPS={'ford-focus':'ABBC','vauxhall-corsa':'ABBC','vauxhall-astra':'ABBC','volkswagen-golf':'AABB','volkswagen-polo':'AAB','bmw-x5':'ABBC','audi-a3':'ABB','skoda-octavia':'ABB'}
 RAW={
 ('ford-fiesta',P):["16570 16401 ADM54294 16820 DPX2002 LP2069 0986495220 2360406","PAD2306 PAD2474 16820 P24072 DPX2002 16940","DPX2002 116238 DP22149"],

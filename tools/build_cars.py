@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Builds /cars/ pages, cars.js and sitemap.xml. Run from the repo root: python3 tools/build_cars.py"""
 import html,json,os,datetime
+import re as _re,glob as _gl,sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 E=html.escape; TODAY=datetime.date.today().isoformat(); B='https://comparemycarparts.com'
 PR="VW Group cars of the same year can have different brake sizes. A sticker in the service book or boot lists PR codes (such as 1LJ or 1ZE), and sellers use those codes to tell the sizes apart."
 EPB="Cars with an electric parking brake need the rear calipers put into service mode before the pads are changed. If you don't have the tool for that, leave rear brakes to a garage."
@@ -86,8 +88,49 @@ def page(title,desc,path,body,ld):
 <main>{body}</main>
 <footer><div><p>CompareMyCarParts.com is a trading name of COMPAREMYCARPARTS LTD, company no. 17181274. We don't sell parts. We earn a commission if you buy through our links, at no extra cost to you.</p><p><a href="/">Search by reg</a> · <a href="/cars/">Parts by car</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div></footer></body></html>
 """
+# Remember every page as it was, so the sitemap only gives a new date to pages that really changed
+PAGES=lambda:['index.html','contact.html','privacy.html','terms.html']+_gl.glob('cars/**/index.html',recursive=True)
+def bare(f): return _re.sub(r'\?v=[0-9a-f]{10}|data-checked="[^"]*"|checked \d+ \w+ \d{4}','',open(f,encoding='utf8').read())
+import subprocess
+def was(f):
+    r=subprocess.run(['git','show','HEAD:'+f],capture_output=True); return _re.sub(r'\?v=[0-9a-f]{10}|data-checked="[^"]*"|checked \d+ \w+ \d{4}','',r.stdout.decode('utf8')) if r.returncode==0 else None
+OLDMAP=dict(_re.findall(r'<loc>'+_re.escape(B)+r'([^<]*)</loc><lastmod>([^<]*)',open('sitemap.xml').read())) if os.path.exists('sitemap.xml') else {}
+def lastmod(u):
+    f=(u.strip('/')+'/index.html').lstrip('/') if u.endswith('/') else u.strip('/')
+    return OLDMAP[u] if u in OLDMAP and was(f)==bare(f) else TODAY
+# Price tables. tools/refresh_prices.py updates tools/prices.json every morning
+from part_numbers import clean
+NUMS=clean(); PRICES=json.load(open('tools/prices.json')) if os.path.exists('tools/prices.json') else {'checked':'','items':{}}
+SAFE={'Front Brake Pads':"These are listed for each shape, but one shape can come with different brakes. Match the number and outline of your old pads, or ask the shop to check your reg, before you buy.",
+'Front Brake Discs':"These are listed for each shape, but one shape can come with different sizes. Measure your old disc, or ask the shop to check your reg, before you buy.",
+'Oil Filter':"These are listed for each shape, but the right one depends on your engine. Match the number on your old filter, or ask the shop to check your reg, before you buy.",
+'Clutch Kit':"These are listed for each shape, but the right one depends on your engine and gearbox. Ask the shop to check your reg before you buy."}
+def brand(b): return b if b.lower() in ('ebc','ntn','skf') else b if len(b)<4 and b.lower()!='luk' else {'luk':'LuK','don':'DON','mann':'MANN','sachs':'Sachs','febi':'Febi','blueprint':'Blue Print'}.get(b.lower(),b.title())
+def extra(n,part):
+    if part=='Front Brake Discs':
+        m=_re.search(r'(\d{3})mm',n); return m[1]+'mm' if m else ''
+    if part=='Clutch Kit':
+        m=_re.search(r'(\d) ?piece',n,_re.I); return m[1]+' piece kit' if m else ''
+    return ''
+def pack(n,part):  # discs are sold singly or in pairs, so say which beside each price
+    if part!='Front Brake Discs': return ''
+    return '<small>'+('for a pair' if _re.search(r'\bpair\b',n,_re.I) else 'for 1 disc' if _re.search(r'\bsingle\b',n,_re.I) else '1 or 2? Check')+'</small>'
+def prices(c,part,link=''):
+    key=slug(c); rows=NUMS.get((key,part)); name=f"{c[1]} {c[2]}"; low=part.lower().replace('pads','pad').replace('discs','disc'); out='';allp=[]
+    if not rows or not PRICES['checked']: return ''
+    for (yrs,code),nums in zip(c[5],rows):
+        its=[(n,PRICES['items'][n]) for n in nums if n in PRICES['items']]
+        its.sort(key=lambda x:min(x[1][s][0] for s in ('GSF','MMW') if s in x[1])); its=its[:5]
+        if not its: continue
+        def cell(i,s,sn):
+            if s not in i: return '<td class="no">–</td>'
+            allp.append(i[s][0]); return f'<td><a class="plk" href="{E(i[s][1])}" target="_blank" rel="sponsored noopener" data-s="{sn}" data-p="{E(part)}">£{i[s][0]:.2f}</a>{pack(i[s][2],part)}</td>'
+        out+=f'<h3>{E(c[2])} {E(code)} ({E(yrs)})</h3><table class="pt"><tr><th>Part</th><th>GSF</th><th>My Motor World</th></tr>'+''.join(f'<tr><td>{E(brand(i["brand"]))} {E(n)}'+(lambda x:f'<small>{E(x)}</small>' if x else '')(extra(' '.join(i[s][2] for s in ('GSF','MMW') if s in i),part))+'</td>'+cell(i,'GSF','GSF Car Parts')+cell(i,'MMW','My Motor World')+'</tr>' for n,i in its)+'</table>'
+    if not out: return ''
+    d=datetime.date.fromisoformat(PRICES['checked']); d=f"{d.day} {d.strftime('%B %Y')}"
+    return f'<section id="ptab" data-checked="{PRICES["checked"]}"><h2>{E(name)} {E(low)} prices</h2><p>GSF and My Motor World prices, checked {d}. They run from £{min(allp):.2f} to £{max(allp):.2f}. {"Choose" if link else "Change"} your year above to see eBay prices too.</p>{out}<p class="ptn">{SAFE[part]} GSF delivers free over £25. My Motor World adds £3.95 to orders under £45.</p>{link}</section>'
 def crumbs(items): return {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":B+u} for i,(n,u) in enumerate(items)]}
-os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.paybar{'):_x.index('.payfront{')]+_x[_x.index('.sortbar{padding'):_x.index('.crow:last-child')].replace('.sidebar{padding:10px 10px 0}','.sidebar{padding:0 0 12px}').replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;').replace('.sortbar{padding:12px 10px 0;}','.sortbar{padding:0 0 4px;}')+".morebtn{border-radius:10px;margin-bottom:10px}.allp{margin-top:14px}.allp summary{font-family:Nunito,Arial,sans-serif;font-weight:900;color:var(--bl);cursor:pointer;padding:10px 0}.allp h3{font-size:1rem;font-weight:900;margin:16px 0 8px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
+os.makedirs('cars',exist_ok=True); _x=open('index.html',encoding='utf8').read(); open('cars/cars.css','w',encoding='utf8').write(CSS+_x[_x.index('.paybar{'):_x.index('.payfront{')]+_x[_x.index('.sortbar{padding'):_x.index('.crow:last-child')].replace('.sidebar{padding:10px 10px 0}','.sidebar{padding:0 0 12px}').replace('.shopbar{','.shopbar{border-radius:12px;margin-bottom:12px;').replace('.sortbar{padding:12px 10px 0;}','.sortbar{padding:0 0 4px;}')+".morebtn{border-radius:10px;margin-bottom:10px}h3{font-size:1.02rem;font-weight:900;margin:18px 0 8px}.pt th:not(:first-child),.pt td:not(:first-child){text-align:center;width:29%}.pt td{font-weight:700}.pt small{display:block;font-weight:400;color:#4A5876}.pt .no{color:#6A7590}.plk{display:inline-block;font-family:Nunito,Arial,sans-serif;font-weight:900;color:#fff;background:var(--bl);border-radius:8px;padding:9px 11px;text-decoration:none}.ptn{margin-top:12px;font-size:.93rem}.allp{margin-top:14px}.allp summary{font-family:Nunito,Arial,sans-serif;font-weight:900;color:var(--bl);cursor:pointer;padding:10px 0}.allp h3{font-size:1rem;font-weight:900;margin:16px 0 8px}.pf{margin-top:16px}.pf label{display:block;font-weight:800;margin-bottom:6px}.regl{font-weight:800}.pf div{display:flex;gap:8px}.pf input{flex:1;min-width:0;font-size:17px;padding:12px;border:2px solid #C8D6F0;border-radius:10px;color:var(--dk)}.pf button{font-size:1rem;font-weight:900;padding:12px 18px;border:0;border-radius:10px;background:var(--ye);color:var(--dk);cursor:pointer}\n")
 names=[(f"{c[1]} {c[2]}",f"/cars/{slug(c)}/") for c in C]
 for c in C:
     name=f"{c[1]} {c[2]}"; path=f"/cars/{slug(c)}/"; auto=len(c)>7
@@ -107,6 +150,7 @@ for c in C:
 <form id="pf" class="pf"><label for="pq">Or type a part name or part number</label><div><input id="pq" type="text" placeholder="e.g. Alternator or BBP1864" autocomplete="off"/><button type="submit">Search</button></div></form></div>
 <div id="out" aria-live="polite"></div>
 <p>Know your reg? <a href="/">Search by reg</a> instead, and we'll check the engine too.</p>
+{prices(c,'Front Brake Pads',' ')}
 <h2>Which {E(name)} have I got?</h2><p>The {E(c[2])} has come in {len(c[5])} shapes in the years covered here: {E(codes)}. Parts for one often won't fit another. Dates are approximate, and cars from a changeover year can be either shape.</p>
 <table><tr><th>Years (approx.)</th><th>Shape</th></tr>{shapes}</table>
 <h2>Before you buy {E(name)} parts</h2><ul>{notes}<li>Always match the part number on your old part, or ask the seller to check your reg before you order.</li></ul>
@@ -126,6 +170,7 @@ for q in PP:
 <div class="find" id="find" data-make="{E(c[1])}" data-model="{E(c[2])}" data-part="{E(part)}"><label for="yr">What year is your {E(c[2])}?</label><select id="yr"><option value="">Choose a year</option>{yrs}</select>
 <a class="regl" href="/?part={part.replace(' ','%20')}">Know your reg? Search with it instead</a></div>
 <div id="out" aria-live="polite"></div>
+{prices(c,part)}
 <h2>Check these before you buy</h2><ul>{''.join(f'<li>{E(x)}</li>' for x in checks)}</ul>
 <h2>{E(ques)}</h2><p>{E(ans)}</p>
 <h2>Which {E(name)} have I got?</h2><table><tr><th>Years (approx.)</th><th>Shape</th></tr>{shapes}</table>
@@ -220,6 +265,10 @@ out.addEventListener('click',function(e){
   if(e.target.tagName==='IMG'&&!e.target.classList.contains('glogo'))openPic(e.target);
   if(e.target.classList.contains('btn')){try{navigator.sendBeacon?fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(e.target.dataset.s||'eBay')+'&part='+encodeURIComponent(part)+'&vehicle='+encodeURIComponent(yr.value+' '+make+' '+model),{keepalive:true}):0;}catch(x){}}
 });
+// Never show old prices: hide the table if the morning update has stopped for more than 4 days
+var pt=document.getElementById('ptab');
+if(pt){if(Date.now()-Date.parse(pt.dataset.checked)>4*864e5)pt.hidden=true;
+pt.addEventListener('click',function(e){var a=e.target.closest('.plk');if(a){try{fetch(WORKER_URL+'/track-click?supplier='+encodeURIComponent(a.dataset.s)+'&part='+encodeURIComponent(a.dataset.p)+'&vehicle='+encodeURIComponent(make+' '+model),{keepalive:true});}catch(x){}}});}
 window._cars={fitOf:fitOf};
 if(part&&yr.value)go();
 })();
@@ -232,5 +281,5 @@ cver=hashlib.sha256(open('cars/cars.css','rb').read()).hexdigest()[:10]
 for f in ['cars/index.html']+glob.glob('cars/*/index.html')+glob.glob('cars/*/*/index.html'):
     h=open(f,encoding='utf8').read(); open(f,'w',encoding='utf8').write(h.replace('src="/cars/cars.js"',f'src="/cars/cars.js?v={ver}"').replace('href="/cars/cars.css"',f'href="/cars/cars.css?v={cver}"'))
 urls=[('/','daily','1.0'),('/cars/','weekly','0.8')]+[(u,'weekly','0.7') for _,u in names]+[(ppurl(q),'weekly','0.7') for q in PP]+[('/contact.html','monthly','0.4'),('/privacy.html','yearly','0.2'),('/terms.html','yearly','0.2')]
-open('sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{B}{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n' for u,f,p in urls)+'</urlset>\n')
+open('sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{B}{u}</loc><lastmod>{lastmod(u)}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n' for u,f,p in urls)+'</urlset>\n')
 print(len(C),'car pages,',len(PP),'part pages')
