@@ -1313,7 +1313,7 @@ var SAME=[[/\bside (repeater|marker)( indicator)?( lights?| lamps?)?\b/gi,'side 
   [/\b(stabili[sz]er|sway ?bar|arb)[ -]*bush/gi,'anti roll bar bush'],[/\bdrive ?shafts?\b/gi,'driveshaft'],[/\b(a\/c|ac|air[ -]?con|aircon|air conditioning)\b/gi,'air con'],
   [/\b(track )?control ?(arm)? ?[\/-] ?trailing arms?\b/gi,'control arm'],[/\b(control|suspension|track control) arms?\b/gi,'control arm wishbone'],[/\bwishbones?\b/gi,'wishbone control arm'],[/\b(splash|dust) (shield|panel|guard|plate)s?\b|\bback ?plates?\b/gi,'backing plate'],
   [/\b(cv )?(boot|gaiter)s?\b/gi,'$&  boot'],[/\b(mass )?air ?flow (mass )?(sensor|meter)s?\b|\bmaf( sensor)?\b|\bair mass (sensor|meter)\b/gi,'air flow meter'],[/\b(o2|oxygen|lambda) (sensor|probe)s?\b/gi,'lambda sensor'],
-  [/\bcrank(shaft)?( position)? sensor/gi,'crankshaft sensor'],[/\bcam(shaft)?( position)? sensor/gi,'camshaft sensor'],[/\b(tail ?light|rear lamp|rear tail light|tail lamp)s?\b/gi,'rear light'],[/\bheadlamps?\b/gi,'headlight'],
+  [/\bcrank(shaft)?( position)? sensor/gi,'crankshaft sensor'],[/\bcam(shaft)?( position)? sensor/gi,'camshaft sensor'],[/\b(tail ?light|rear lamp|rear tail light|tail lamp)s?\b/gi,'rear light'],[/\b(bulb[ -])?head ?(lamp|light)s?\b/gi,'headlight'],
   [/\bfog ?lamps?\b|\bfoglights?\b/gi,'fog light'],[/\b(number|licen[cs]e) plate (light|lamp)s?\b/gi,'number plate light'],[/\b(tailgate|boot ?lid|boot) (gas )?(struts?|springs?|supports?)\b/gi,'boot struts'],[/\bbonnet (gas )?(struts?|springs?|supports?)\b/gi,'bonnet struts'],
   [/\b(blower|heater) (blower |fan )?(motor|fan)\b/gi,'heater blower motor'],[/\b(coil pack|ignition coil pack)s?\b/gi,'ignition coil'],[/\b(cylinder )?head gasket/gi,'head gasket'],[/\b(cam|valve|rocker) cover gasket/gi,'rocker cover gasket'],
   [/\bturbos?\b(?= (hose|pipe|boost))|\bboost (hose|pipe)\b|\bintercooler (hose|pipe)\b/gi,'turbo hose'],[/\b(aux|auxiliary|v[- ]?ribbed|serpentine|fan|drive|alternator) belts?\b/gi,'auxiliary belt'],[/\b(coolant|header) (expansion |header )?tank\b/gi,'expansion tank'],
@@ -1369,7 +1369,7 @@ function hasBits(part){return isListedPart(part);} // always check the longer li
 // The electric handbrake motor on its own is not a caliper. "Caliper with motor" still is
 function isCaliperMotor(title){return /\bmotors?\b|\bactuator\b/i.test(String(title||'').replace(/(\b(with|without|w\/o?|inc(l|luding)?|no|plus|and)\b|&|\+)\.?\s*([\w-]+\s+){0,3}(motors?|actuator)\b/gi,' '));}
 // More bits found by checking every part on the site (Dec 2026). "Flywheel with bolts" is still a flywheel, so extras after with, + or & are taken out first
-var BITS2=[[/^air filter$/i,/\b(cabin|pollen|interior|passenger compartment)\b|\ba\/?c (air )?filter\b|\bair ?con/i],[/^alternator$/i,/\balternator,? (over-?run(ning)? )?(free-?wheel|pulley|clutch|belt|regulator|brush(es)?|bracket|bearing)\b|\bfree-?wheel (clutch|pulley) (for|fits)\b/i],[/^headlight$/i,/\blevell?ing (actuator|control|sensor|switch|adjuster)\b/i],[/^spark plugs?$/i,/\b(sxs|nsc ?50|cb ?\d{3}\w?|motor ?cycle|motor ?bike|scooter|quad bike|mower|chainsaw|strimmer)\b/i],[/^radiator$/i,/\bcondenser\b/i],[/wheel bearing$/i,/\bcirclips?\b/i],[/steering rack$/i,/\b(thrust|pressure) piece\b/i],[/suspension arm$/i,/\bfitting kit\b|\bmounting(s| kit)\b/i],[/coil spring$/i,/\b(supports?|seats?|pads?|cap|isolator|compressor)\b/i],[/^abs ring$/i,/\bbearing\b/i],[/flexi pipe$/i,/\bbrakes?\b|\bshower\b|\btap\b/i],[/door lock actuator$/i,/\b(tailgate|liftgate|boot|trunk|bonnet)\b/i],[/window switch$/i,/\blogo\b/i],[/rocker cover gasket$/i,/\bsealant\b/i],[/side indicator$/i,/\b(bulbs?|smd|580|581|501|w5w|py21w|p21)\b/i],[/crankshaft pulley$/i,/\b(bolts?|screws?|tool|seal)\b/i],[/flywheel$/i,/\b(bolts?|screws?|tool)\b/i],[/clutch master cylinder$/i,/\b(tube|pipe|hose|repair|seals?|pedal)\b/i],[/brake master cylinder$/i,/\bexpansion tank\b|\b(repair|seals?)\b|^\W*(\w+ ){0,2}reservoir\b/i],[/brake servo$/i,/\b(wiring|loom|harness|repair)\b/i],
+var BITS2=[[/^radiator$/i,/\b(air (vent )?duct|scoop|intake duct)\b/i],[/^headlight$/i,/\bwishbone\b|\bcontrol arm\b/i],[/^turbocharger$/i,/\bactuators\b|\bhousing\b|\bmanifold\b|\bassembly kit\b|\bservo ?motor\b|\belectric turbine\b|\b12 ?v\b/i],[/^ignition coil$/i,/\brubbers?\b/i],[/wishbone$/i,/\bball joints? for (the )?(control|wishbone|track|suspension|lower)/i],[/^air filter$/i,/\b(cabin|pollen|interior|passenger compartment)\b|\ba\/?c (air )?filter\b|\bair ?con/i],[/^alternator$/i,/\balternator,? (over-?run(ning)? )?(free-?wheel|pulley|clutch|belt|regulator|brush(es)?|bracket|bearing)\b|\bfree-?wheel (clutch|pulley) (for|fits)\b/i],[/^headlight$/i,/\blevell?ing (actuator|control|sensor|switch|adjuster)\b/i],[/^spark plugs?$/i,/\b(sxs|nsc ?50|cb ?\d{3}\w?|motor ?cycle|motor ?bike|scooter|quad bike|mower|chainsaw|strimmer)\b/i],[/^radiator$/i,/\bcondenser\b/i],[/wheel bearing$/i,/\bcirclips?\b/i],[/steering rack$/i,/\b(thrust|pressure) piece\b/i],[/suspension arm$/i,/\bfitting kit\b|\bmounting(s| kit)\b/i],[/coil spring$/i,/\b(supports?|seats?|pads?|cap|isolator|compressor)\b/i],[/^abs ring$/i,/\bbearing\b/i],[/flexi pipe$/i,/\bbrakes?\b|\bshower\b|\btap\b/i],[/door lock actuator$/i,/\b(tailgate|liftgate|boot|trunk|bonnet)\b/i],[/window switch$/i,/\blogo\b/i],[/rocker cover gasket$/i,/\bsealant\b/i],[/side indicator$/i,/\b(bulbs?|smd|580|581|501|w5w|py21w|p21)\b/i],[/crankshaft pulley$/i,/\b(bolts?|screws?|tool|seal)\b/i],[/flywheel$/i,/\b(bolts?|screws?|tool)\b/i],[/clutch master cylinder$/i,/\b(tube|pipe|hose|repair|seals?|pedal)\b/i],[/brake master cylinder$/i,/\bexpansion tank\b|\b(repair|seals?)\b|^\W*(\w+ ){0,2}reservoir\b/i],[/brake servo$/i,/\b(wiring|loom|harness|repair)\b/i],
   [/cv joint$/i,/\b(nuts?|circlip|snap ring)\b/i],[/thermostat$/i,/\bflange\b/i],[/water pump$/i,/\baux(il+iary|illary)?\b|\badditional\b/i],[/oil cooler$/i,/\b(transmission|gear ?box)\b/i],[/wiper blades?$/i,/\brefills?\b/i],[/fuel pump$/i,/\bhand\b|\btappet\b|\bpump ?ball\b|\buniversal\b|\bcarburett?or\b/i],[/turbo hose$/i,/\b(clamps?|banjo|bolts?|grease|oil)\b/i],
   [/exhaust front pipe$/i,/\bcent(re|er) exhaust\b|\bpipe cent(re|er)\b/i],[/centre silencer$/i,/\bno silencer\b/i],[/front wing$/i,/\b(inner|spacer|rings?)\b/i],[/power steering pump$/i,/\bguide plate\b/i],[/radiator fan$/i,/\bfan clutch\b|\bviscous\b|\b(control (module|unit)|resistor|relay)\b/i],[/axle bush$/i,/\bfront\b/i],[/fuel injector$/i,/\bdecouplers?\b/i],
   [/throttle body$/i,/\bbolts?\b/i],[/turbocharger$/i,/\b(diverter|dump) valve\b/i],[/sump plug$/i,/\bservice kit\b|\bfilters?\b/i],[/clutch plate$/i,/\bbolts?\b/i],[/clutch release bearing$/i,/\b(arm|fork|pivot)\b/i],[/window regulator$/i,/\bjaws?\b/i],[/tyre pressure sensor$/i,/\b(repair|service|valve) kit\b/i],
@@ -1417,7 +1417,8 @@ function isMirrorBit(title){
   if(/\bmirrors?( base)? (rubber|gaskets?|seals?|shell|protectors?|guards?)\b|\bmirror covers? (for|fits?)\b|\bgaskets?\b|\banti-?theft\b/i.test(t))return true;
   if(/\bcover caps?\b|\bmirror (cover )?caps?\b|\bcaps covers?\b/i.test(t))return true;
   if(/\b(fold(ing)?|mirror|adjust\w*) (motor|actuator)|control (unit|module)|\bwiring\b|\bloom\b|\bharness\b/i.test(t))return true;
-  if(/\bglass\b/i.test(t)&&!/\b(with|inc|incl|including)\b.{0,12}glass|complete/i.test(t))return true;
+  if(/\bmirror (cable|glasses)\b/i.test(t))return true;
+  if(/\bglass(es)?\b/i.test(t)&&!/\b(with|inc|incl|including)\b.{0,12}glass|complete/i.test(t))return true;
   if(/electric|heated|power ?fold|folding|\bmanual\b|complete|\bfull\b|\bwhole\b/i.test(t))return false;
   return MIRROR_BIT.test(t);
 }
@@ -1449,6 +1450,24 @@ function corsaMix(title){var v=typeof vehicle!=='undefined'&&vehicle;if(typeof t
   return !!v&&parseInt(v.year,10)>=2020&&/vauxhall/i.test(v.make||'')&&/^corsa\b/i.test(v.model||'')&&(OLD_CORSA.test(String(title||''))
     // naming its old General Motors cousins, and no Peugeot, Citroen or Corsa F, means the older Corsa
     ||(/\b(adam|astra|meriva|zafira|insignia|corsavan|vectra|agila|chevrolet|cruze|saab|punto|alfa|fiat)\b/i.test(title||'')&&!/\b(peugeot|citro\S*|ds\d?|psa|208|2008|grandland|crossland|corsa[ -]?f|mk ?(5|v|f)|(2019|2020) ?(-|on|to|>|\+))/i.test(title||'')&&!/\b(bulbs?|wiper blades?|universal|battery|mud ?flaps?|tpms|tyre|wheel trims?|engine oil)\b/i.test(title||'')));}
+// Words that describe the part, not a different part: "manual" is the gearbox, "4 pin" is the plug, and a turbo sold with gaskets is still a turbo
+function plainTitle(title,part){
+  var t=String(title||'');
+  if(!/\b(owner'?s?|workshop|service|repair|haynes|instructions?|user|hand ?book|autodata)\b[\w\s,&-]*\bmanual\b|\bmanual (book|pdf|download)\b/i.test(t))t=t.replace(/\bmanual\b/gi,' ');
+  t=t.replace(/\b\d{1,2}[ -]?pins?\b/gi,' ');
+  if(/^turbocharger$/i.test(part))t=t.replace(/(\+|&|\bwith\b|\bw\/|\band\b|\binc(l|luding)?\b)\s*(\w+\s+){0,2}?\(?\s*(motor|gaskets?)(\s*(&|and|\+)\s*gaskets?)?(\s+(kit|set))?/gi,' ');
+  if(/^headlight$/i.test(part))t=t.replace(/\bbulb[ -]head/gi,'Head').replace(/\b(black|chrome) surround\b(?! trim)/gi,' ');
+  return t;
+}
+// Parts for the Sprinter before 2006 (901 to 905), and turbos and the like for the Movano, Master and NV400 vans, are sometimes ticked for the wrong vehicle
+function otherVan(title){
+  var v=typeof vehicle!=='undefined'&&vehicle;if(typeof theCar==='function'){try{v=theCar()||v;}catch(e){}}
+  if(!v||!v.make)return false;
+  var t=String(title||''),mk=String(v.make).toLowerCase();
+  if(/^mercedes/.test(mk)&&/sprinter/i.test(v.model||'')&&parseInt(v.year,10)>=2007&&/\b[wb]?90[1-5]\b/i.test(t)&&!/\b[wb]?(90[679]|910)\b/i.test(t))return true;
+  return /\b(movano|nv400|interstar)\b/i.test(t)&&!/renault|nissan|vauxhall|opel/.test(mk)&&!vehicleNamed(t,mk);
+}
+function vehicleNamed(t,mk){return (MAKE_ALIASES[mk]||[mk]).some(function(m){return normT(t).indexOf(normT(m))!==-1;});}
 // "Front Left Caliper with Carrier" is a whole caliper. Sellers leave out "brake", and extras after with, + or & don't make it a bit
 function caliperTitle(title){
   var t=String(title||'');
@@ -1491,8 +1510,9 @@ function isRelevantResult(title, partName){
   if(/^sump plug$/i.test(partName))title=String(title||'').replace(/\b(with|and|w)\b[\w -]*\b(washers?|seals?|o ?-?rings?|gaskets?)\b/gi,' ');
   if(/^gear linkage$/i.test(partName))title=String(title||'').replace(/\bbush(es|ing)?\b/gi,' ');
   if(isCaliperSearch(partName))title=caliperTitle(title);
+  title=plainTitle(title,partName);
   if(plain&&isBit(title||'',partName))return false;
-  if(corsaMix(title,partName))return false;
+  if(corsaMix(title,partName)||otherVan(title))return false;
   var t = ' ' + (plain?sameWords(title):title||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ') + ' ';
   // splash guards, backing plates and disc screws are not brake discs
   var NOT_DISC=/\bsp?l?ash\b|\bpanels?\b|shield|\bguards?\b|back(ing)? ?plate|dust (cover|plate|cap)|\b(screws?|bolts?)\b|\bdisc lock/i;
