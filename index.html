@@ -1024,7 +1024,18 @@ function isMmw(r){return !!r.isShop&&((r.sup&&r.sup.n)||r.supplier)==='My Motor 
 function canCollect(r){return (!!r.isGsf||isMmw(r))&&!!r.inStock;}
 function collectNote(r){return isMmw(r)?'Free Click &amp; Collect from selected stores in England and Wales. Wait for their ready message before you go. <a href="'+esc(MMW_STORES)+'" target="_blank" rel="sponsored noopener">Find a store</a>':esc(COLLECT_NOTE);}
 function gsfDelivery(price){return Number(price)>25?'Free delivery over £25':'Delivery extra under £25';}
-function unitText(title,part){var m=isSideSearch(part)?mirrorSide(title):'';if(isArmSearch(part)){var e=partEnd(title).toLowerCase()||'front or rear?';return m==='Left'||m==='Right'?e+', '+m.toLowerCase()+' side':e;}var dc=discCount(title,part);if(dc==='pair')return 'for a pair';if(dc==='ask')return '1 or 2? Check';return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
+// Part number searches have no part name to go by, so read the count from the title: "2x Brake Discs", "Pair", "Set of 4 plugs"
+function numberCount(title){
+  var t=' '+String(title||'')+' ',m;
+  if(/\bpads?\b(?!.{0,30}\bdis[ck]s?\b)|\bshoes?\b|\bkits?\b/i.test(t)&&!/\bdis[ck]s?\b/i.test(t))return 0; // pads, shoes and kits are always sold as a set
+  if((m=t.match(/(?:^|[\s(\[])([2-8]) ?[x×*] ?(?=[a-z])/i)))return Number(m[1]);
+  if((m=t.match(/[\s(]x ?([2-8])(?=[\s)\].,])/)))return Number(m[1]); // small x only: "X2" is a BMW
+  if((m=t.match(/\b(?:set|pack) of ([2-8])\b/i)))return Number(m[1]);
+  return /\b(pair|twin ?pack)\b/i.test(t)?2:0;
+}
+function numberText(title){var n=numberCount(title);return n?'for '+n:/\bbrake dis[ck]\b/i.test(title||'')&&!/\bdis[ck]s\b|\bpads?\b|\bset\b/i.test(title||'')?(/\bsingle\b|\(?\b1 ?(pcs?|x)\b/i.test(title)?'for 1':'1 or 2? Check'):'';}
+function numberNote(title){var u=numberText(title);return u==='1 or 2? Check'?DISC_ASK:/^for [2-8]$/.test(u)?'Price is for '+u.slice(4)+', not 1':'';}
+function unitText(title,part){if(detectSearchType(part)==='partnumber')return numberText(title);var m=isSideSearch(part)?mirrorSide(title):'';if(isArmSearch(part)){var e=partEnd(title).toLowerCase()||'front or rear?';return m==='Left'||m==='Right'?e+', '+m.toLowerCase()+' side':e;}var dc=discCount(title,part);if(dc==='pair')return 'for a pair';if(dc==='ask')return '1 or 2? Check';return isSingleDisc(title,part)?'for 1 disc':m==='Left'?'left side':m==='Right'?'right side':isSingleShock(title,part)?'for 1 side':'';}
 // A clutch with a flywheel in the box costs far more than a clutch alone, so say so
 var ARM_NOTE='Title doesn\'t make clear if this is a front or rear arm. Check before you buy';
 var FLY_NOTE='Includes a flywheel, so it costs more than a clutch on its own';
@@ -1034,10 +1045,10 @@ function hasFlywheel(title,part){
 }
 var MANUAL_NOTE='For cars with a manual gearbox. Automatics usually need a different one';
 function isManualOnly(title,part){return /^radiator$/i.test(String(part||'').trim())&&/\bmanual\b/i.test(title||'')&&!/\bauto(matic)?\b/i.test(title||'');}
-function unitNote(title,part){return isManualOnly(title,part)?MANUAL_NOTE:isSingleDisc(title,part)?DISC_NOTE:discCount(title,part)==='ask'?DISC_ASK:isSingleShock(title,part)?SHOCK_NOTE:hasFlywheel(title,part)?FLY_NOTE:isArmSearch(part)&&!partEnd(title)?ARM_NOTE:'';}
+function unitNote(title,part){return detectSearchType(part)==='partnumber'?numberNote(title):isManualOnly(title,part)?MANUAL_NOTE:isSingleDisc(title,part)?DISC_NOTE:discCount(title,part)==='ask'?DISC_ASK:isSingleShock(title,part)?SHOCK_NOTE:hasFlywheel(title,part)?FLY_NOTE:isArmSearch(part)&&!partEnd(title)?ARM_NOTE:'';}
 // Best match / Cheapest. Parts not matched to the car never go above ones that are, in either order.
 function canSort(part){return detectSearchType(part)!=='partnumber'&&!isTyreSearch(part)&&!isUniversalPart(part);}
-function rowCost(r,part){return Number(r.totalPrice||r.price)*(isSingleDisc(r.partTitle,part)||discCount(r.partTitle,part)==='ask'?2:1);} // if the title doesn't say, assume 1 disc, so it can't beat a real pair
+function rowCost(r,part){return Number(r.totalPrice||r.price)*(detectSearchType(part)==='partnumber'?(/^(for 1$|1 or 2)/.test(numberText(r.partTitle))?2:1):isSingleDisc(r.partTitle,part)||discCount(r.partTitle,part)==='ask'?2:1);} // if the title doesn't say, assume 1 disc, so it can't beat a real pair
 // "Top rated": most sold on eBay, only from sellers with 99%+ positive feedback. Every number comes from eBay, never filled in.
 var TOP_SOLD=50,infoRun=0;
 // Discs and pads sold together, or a filter in a kit, is not a fair pick for someone who asked for one of them
@@ -1083,7 +1094,7 @@ var CHEAP_NOTE='Much cheaper than the others. Check the photo and part number be
 function markNumber(rows,part){
   var known=rows.filter(function(r){return isTrade(r)&&r.brand;})[0],brand=known?normT(known.brand).trim():'';
   var list=rows.filter(function(r){return !r.isUsed&&!isTrade(r)&&!r.isFeed&&titleHasNumber(r.partTitle,part);});
-  function cost(r){return Number(r.totalPrice||r.price);}
+  function cost(r){return rowCost(r,part);}
   function namesIt(r){var t=normT(r.partTitle);return !brand||t.indexOf(' '+brand+' ')!==-1||t.indexOf(' '+brand.split(' ')[0]+' ')!==-1;}
   list.forEach(function(r){if(!namesIt(r))r.brandWarn='The title doesn\'t say '+known.brand+', who make this number. It may be another make. Ask the seller';});
   var p=list.filter(namesIt).map(cost).sort(function(a,b){return a-b;}),n=p.length;

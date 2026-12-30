@@ -242,7 +242,7 @@ async function go(){
     var sides=sideBar(cards.map(function(c){return c.partTitle;}),side,part);if(sides&&side)cards=cards.filter(function(c){return onSide(c.partTitle,side);});
     markCheap(cards,part);
     var tabs=sides+(sides&&side&&!cards.length?'<p class="note">We couldn\'t find one for the '+side.toLowerCase()+' side. Tap All, or try the shops.</p>':'')+sortTabs(cards,sortMode,part,v),full=cards.filter(function(c){return !c.kitPart;});
-    if(byNumber)cards.sort(function(a,b){return isOddNumber(a)-isOddNumber(b);}); // copies go last; the rest stay cheapest first
+    if(byNumber)cards.sort(function(a,b){return isOddNumber(a)-isOddNumber(b)||rowCost(a,part)-rowCost(b,part);}); // copies go last; the rest stay cheapest first
     if(canSort(part))cards=orderRows(full,sortMode,part,v).concat(cards.filter(function(c){return c.kitPart;}));
     ALL_SUPS.forEach(function(q){if(!q.url||(q.prestige&&!isPrestigeMake(make))||q.type==='specialty'||cards.some(function(c){return c.isLive&&c.sup.n===q.n;}))return;cards.push({sup:q,isLive:false,part:part,url:q.url(part,byNumber?'':name)});});
     var groups=shopGroups(cards),bar=shopBar(groups);
